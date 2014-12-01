@@ -13,7 +13,7 @@ familiar.
 
 Here is an example that uses a pipe to base64 encode some strings:
 
-``D
+```D
 
   Pipe pipe = Pipe(new Base64_Encoder); // pipe owns the pointer
   pipe.start_msg();
@@ -25,7 +25,7 @@ Here is an example that uses a pipe to base64 encode some strings:
 
   string m1 = pipe.toString(0); // "message1"
   string m2 = pipe.toString(1); // "message2"
-``
+```
 
 Bytestreams in the pipe are grouped into messages; blocks of data that
 are processed in an identical fashion (ie, with the same sequence of
