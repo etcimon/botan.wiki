@@ -2,15 +2,10 @@
 Getting Started
 ========================================
 
-All declarations in the library are contained within the namespace
-`Botan`, so you need to either prefix types with `` or add
-a `using` declaration in your code. All examples will assume a
-`using` declaration.
-
 All library modules are included like so:
 
 ```D
-import botan.rng.auto_rng`
+import botan.rng.auto_rng
 ```
 
 Initializing the Library
@@ -21,7 +16,7 @@ it is performing requests. To ensure these are set up, you must create
 an object of type
 
 ```D
-class LibraryInitializer;
+LibraryInitializer
 ```
 
 prior to making any other library calls. Typically this will be named
@@ -49,7 +44,7 @@ like allocate memory or get random bits. You should never create more
 than one `LibraryInitializer`.
 
 Pitfalls
-----------------------------------------
+--------
 
 There are a few things to watch out for to prevent problems when using
 the library.
@@ -70,12 +65,11 @@ objects will be created.
 The same rule applies for making sure the destructors of all your
 Botan objects are called before the `LibraryInitializer` is
 destroyed. This implies you can't have static variables that are Botan
-objects inside functions or classes; in many D runtimes, these
+objects inside functions or classes; in D runtime, these
 objects will be destroyed after main has returned.
 
 Use a `try`/`catch` block inside your `main` function, and catch
-any `std::exception` throws (remember to catch by reference, as
-`std::exception::what` is polymorphic):
+any `Exception` throws:
 
 ```D
 
