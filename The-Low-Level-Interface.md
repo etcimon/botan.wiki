@@ -70,6 +70,7 @@ converted to binary and stored. Whitespace is ignored.
 
 ```D
 this(in byte* input, size_t length);
+```
 
 This constructor copies its input.
 
