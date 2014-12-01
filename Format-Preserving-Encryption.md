@@ -7,8 +7,7 @@ account numbers, US Social Security numbers, or even more general
 mappings like English words onto other English words.
 
 The scheme currently implemented in botan is called FE1, and described
-in the paper `Format Preserving Encryption
-<http://eprint.iacr.org/2009/251> by Mihir Bellare, Thomas
+in the paper [Format Preserving Encryption](http://eprint.iacr.org/2009/251) by Mihir Bellare, Thomas
 Ristenpart, Phillip Rogaway, and Till Stegers. FPE is an area of
 ongoing standardization and it is likely that other schemes will be
 included in the future.
