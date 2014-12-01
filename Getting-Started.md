@@ -89,6 +89,5 @@ any `Exception` throws:
 ```
 
 This is not strictly required, but if you don't, and Botan throws an
-exception, the runtime will call `std::terminate`, which usually
-calls `abort` or something like it, leaving you (or worse, a user of
+exception, the runtime will leave you (or worse, a user of
 your application) wondering what went wrong.
