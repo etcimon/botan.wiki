@@ -261,8 +261,7 @@ make a new MAC right away; the key is kept around).
 A MAC has the `SymmetricAlgorithm` interface in addition to the
 `BufferedComputation` interface.
 
-Checksums
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+### Checksums
 
 Checksums are very similar to hash functions, and in fact share the
 same interface. But there are some significant differences, the major
