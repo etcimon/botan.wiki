@@ -32,7 +32,7 @@ method. Basically, the idea is to assign an integer to every value
 you might encrypt. For instance, a 16 digit credit card number
 consists of a 15 digit code plus a 1 digit checksum. So to encrypt
 a credit card number, you first remove the checksum, encrypt the 15
-digit value modulo 10\ :sup:`15`, and then calculate what the
+digit value modulo 10<sup>15</sup>, and then calculate what the
 checksum is for the new (ciphertext) number.
 
 ```D 
