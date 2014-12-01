@@ -20,6 +20,7 @@ Secure_Vector!ubyte derive_key(size_t key_len,
 
 Secure_Vector!ubyte derive_key(size_t key_len, in byte* secret, 
                                size_t secret_len, in string salt) const
+```
 
    All variations on the same theme. Deterministically creates a
    uniform random value from *secret* and *salt*. Typically *salt* is
