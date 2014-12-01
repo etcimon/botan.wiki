@@ -1,7 +1,4 @@
-Introduction
-========================================
-
-If you need to build the library first, start with `building`.
+This library must be built with [dub](http://code.dlang.org).
 
 Books and other resources
 -------------------------
