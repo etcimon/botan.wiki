@@ -40,7 +40,7 @@ BigInt FPE::fe1_decrypt(in BigInt n, in BigInt X,
                         in SymmetricKey key, in Vector!ubyte tweak)
 ```
 
-Decrypts an FE1 ciphertext produced by :cpp:func:`fe1_encrypt`; the
+Decrypts an FE1 ciphertext produced by `fe1_encrypt`; the
 *n*, *key* and *tweak* should be the same as that provided to the
 encryption function. Returns the plaintext.
 
