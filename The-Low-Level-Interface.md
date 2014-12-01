@@ -14,7 +14,7 @@ There are a small handful of functions implemented by most of Botan's
 algorithm objects. Among these are:
 
 ```D
-string name()
+@property string name()
 ```
 
 Returns a human-readable string of the name of this
