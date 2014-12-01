@@ -6,7 +6,7 @@ encryption, message authentication, and the ability to authenticate additional
 data that is not included in the ciphertext (such as a sequence number or
 header). It is a subclass of `Symmetric_Algorithm`.
 
-The AEAD interface can be used directly, or as part of the filter system by
+The AEAD interface can be used directly, or as part of the filter system
 using `AEAD_Filter` (a subclass of `Keyed_Filter` which
 will be returned by `get_cipher` if the named cipher is an AEAD mode).
 
@@ -24,40 +24,44 @@ interface AEAD_Mode
     Key_Length_Specification key_spec() const;
 
     /**
-       Set any associated data for this message. For maximum portability between 
-       different modes, this must be called after set_key and before start.
+       Set any associated data for this message. For maximum portability 
+       between different modes, this must be called after set_key and 
+       before start.
 
-       If the associated data does not change, it is not necessary to call this 
-       function more than once, even across multiple calls to start and finish.
+       If the associated data does not change, it is not necessary to 
+       call this function more than once, even across multiple calls to 
+       start and finish.
     */
     void set_associated_data(in byte* ad, size_t ad_len);
 
-    /// Start processing a message, using nonce as the unique per-message value.
-    /// Returns any initial data that should be emitted (for instance a header).
+    /// Start processing a message, using nonce as the unique per-message
+    /// value. Returns any initial data that should be emitted (for
+    /// instance a header).
     void start(in byte* nonce, size_t nonce_len);
 
     /**
-       Continue processing a message. The buffer is an in/out parameter and may 
-       be resized. In particular, some modes require that all input be consumed 
-       before any output is produced; with these modes, buffer will be returned 
-       empty.
+       Continue processing a message. The buffer is an in/out parameter 
+       and may be resized. In particular, some modes require that all 
+       input be consumed before any output is produced; with these modes, 
+       buffer will be returned  empty.
 
-       On input, the buffer must be sized in blocks of size update_granularity. 
-       For instance if the update granularity was 64, then buffer could be 64, 
-       128, 192, ... bytes.
+       On input, the buffer must be sized in blocks of size 
+       update_granularity. For instance if the update granularity was 64, 
+       then buffer could be 64, 128, 192, ... bytes.
 
-       The first offset bytes of buffer will be ignored (this allows in place 
-       processing of a buffer that contains an initial plaintext header)
+       The first offset bytes of buffer will be ignored (this allows in
+       place processing of a buffer that contains an initial plaintext 
+       header)
     */
     void update(Secure_Vector!ubyte buffer, size_t offset = 0);
 
     /**
-       Complete processing a message with a final input of buffer, which is 
-       treated the same as with update. It must contain at least final_minimum_size 
-       bytes.
+       Complete processing a message with a final input of buffer, which
+       is treated the same as with update. It must contain at least
+       final_minimum_size bytes.
 
-       Note that if you have the entire message in hand, calling finish without 
-       ever calling update is both efficient and convenient.
+       Note that if you have the entire message in hand, calling finish 
+       without ever calling update is both efficient and convenient.
     */
     void finish(Secure_Vector!ubyte buffer, size_t offset = 0);
 
