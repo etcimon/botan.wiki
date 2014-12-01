@@ -5,7 +5,7 @@ password based key exchange protocol](http://en.wikipedia.org/wiki/Secure_Remote
 A SRP client provides what is called a SRP *verifier* to the server.
 This verifier is based on a password, but the password cannot be
 easily derived from the verifier. Later, the client and server can
-perform an SRP exchange, in which
+perform an SRP exchange.
 
 :warning:
      While knowledge of the verifier does not easily allow an attacker
