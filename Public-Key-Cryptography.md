@@ -538,7 +538,7 @@ other party, and then each of you runs a computation with the other's
 value and your key (this should return the same result to both
 parties). This computation can be called by using
 `derive_key` with either a byte array/length pair, or a
-`Secure_Vector<byte>` than holds the public value of the other
+`Secure_Vector!ubyte` than holds the public value of the other
 party. The last argument to either call is a number that specifies how
 long a key you want.
 
@@ -553,7 +553,7 @@ symmetric algorithm.
 
 The public value that should be used can be obtained by calling
 `public_data`, which exists for any key that is associated with a
-key agreement algorithm. It returns a `Secure_Vector<byte>`.
+key agreement algorithm. It returns a `Secure_Vector!ubyte`.
 
 "KDF2(SHA-256)" is by far the preferred algorithm for key derivation
 in new applications. The X9.42 algorithm may be useful in some
