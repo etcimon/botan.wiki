@@ -361,8 +361,8 @@ this(in X509_Certificate cert, in Private_Key key);
 The private key is the private key corresponding to the public key in the
 CA's certificate.
 
-Requests for new certificates are supplied to a CA in the form on PKCS
-#10 certificate requests (called a `PKCS10_Request` object in
+Requests for new certificates are supplied to a CA in the form on PKCS #10 
+certificate requests (called a `PKCS10_Request` object in
 Botan). These are decoded in a similar manner to
 certificates/CRLs/etc. A request is vetted by humans (who somehow
 verify that the name in the request corresponds to the name of the
@@ -377,7 +377,7 @@ Here's an example:
 
 `todo: add cmd/ca.cpp`
 
-###Generating CRLs
+### Generating CRLs
 
 As mentioned previously, the ability to process CRLs is highly
 important in many PKI systems. In fact, according to strict X.509
