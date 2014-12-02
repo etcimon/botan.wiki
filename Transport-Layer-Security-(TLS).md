@@ -332,7 +332,7 @@ TLS_Protocol_Version _version() const;
 Returns the `TLS_Protocol_Version` object that was negotiated
 
 ```D
-TLS_Ciphersuite ciphersite() const;
+TLS_Ciphersuite ciphersuite() const;
 ```
 
 Returns the `TLS_Ciphersuite` that was negotiated.
