@@ -690,7 +690,7 @@ byte onto the next filter -- a 1 or a 0, which specifies whether the
 signature verified or not (respectively).
 
 For more information about PK algorithms (including creating the
-appropriate objects to pass to the constructors), see :doc:`pubkey`.
+appropriate objects to pass to the constructors), see [[Public Key Cryptography|Public-Key-Cryptography]].
 
 ### Encoders
 
@@ -721,8 +721,8 @@ specifies what case the characters A-F should be output as. The base64
 encoder has no such option, because it uses both upper and lower case
 letters for its output.
 
-You can find the declarations for these types in `hex_filt.h` and
-`b64_filt.h`.
+You can find the declarations for these types in `botan.filters.hex_filt` and
+`botan.filters.b64_filt`.
 
 ### Compressors
 
@@ -737,7 +737,7 @@ You should always compress *before* you encrypt, because encryption seeks
 to hide the redundancy that compression is supposed to try to find and remove.
 
 To test for Bzip2, check to see if `BOTAN_HAS_COMPRESSOR_BZIP2` is
-defined. If so, you can include `botan/bzip2.h`, which will declare
+defined. If so, you can include `botan.filters.bzip2`, which will declare
 a pair of `Filter` objects: `Bzip2_Compression` and
 `Bzip2_Decompression`.
 
@@ -751,10 +751,8 @@ of time, just use a little less memory.
 
 Zlib compression works much like Bzip2 compression. The only
 differences in this case are that the macro is
-`BOTAN_HAS_COMPRESSOR_ZLIB`, the header you need to include is
-called `botan/zlib.h` (remember that you shouldn't just `#include
-<zlib.h>`, or you'll get the regular zlib API, which is not what you
-want). The Botan classes for zlib compression/decompression are called
+`BOTAN_HAS_COMPRESSOR_ZLIB`, the module you need to import is
+called `botan.filters.zlib`. The Botan classes for zlib compression/decompression are called
 `Zlib_Compression` and `Zlib_Decompression`.
 
 Like Bzip2, a `Zlib_Decompression` object will throw an exception if
@@ -763,7 +761,7 @@ into it.
 
 While the zlib compression library uses the same compression algorithm
 as the gzip and zip programs, the format is different. The zlib format
-is defined in RFC 1950.
+is defined in [RFC 1950](https://www.ietf.org/rfc/rfc1950.txt).
 
 Writing New Filters
 -------------------
