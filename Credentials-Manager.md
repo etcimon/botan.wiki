@@ -3,7 +3,7 @@ Credentials Manager
 
 A `Credentials_Manager` is a way to abstract how the application
 stores credentials in a way that is usable by protocol
-implementations. Currently the main user is the `tls`
+implementations. Currently the main user is the [[Transport Layer Security|Transport-Layer-Security-(TLS)]]
 implementation.
 
 
