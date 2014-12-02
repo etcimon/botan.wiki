@@ -1,7 +1,7 @@
 A client makes an OCSP request to what is termed an 'OCSP responder'.
 This responder returns a signed response attesting that the
 certificate in question has not been revoked. One common way of making
-OCSP requests is via HTTP, see `rfc 2560` Appendix A for details.
+OCSP requests is via HTTP, see [RFC 2560](https://www.ietf.org/rfc/rfc2560.txt) Appendix A for details.
 
 `class OCSP_Request`:
 
