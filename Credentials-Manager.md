@@ -148,7 +148,7 @@ retrieve the session ticket key, cache it for later use in the
 `Credentials_Manager`, and simply let it be thrown away when the
 process terminates.
 
-See `rfc 4507` for more information about TLS session tickets.
+See [RFC 4507](http://tools.ietf.org/html/rfc4507) for more information about TLS session tickets.
 
 ```D
 string psk_identity_hint(in string type, in string context)
