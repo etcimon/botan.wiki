@@ -1,6 +1,3 @@
-Pipe/Filter Message Processing
-========================================
-
 Many common uses of cryptography involve processing one or more
 streams of data. Botan provides services that make setting up data
 flows through various operations, such as compression, encryption, and
