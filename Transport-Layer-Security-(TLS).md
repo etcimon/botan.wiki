@@ -326,7 +326,7 @@ established, and a `TLS_Session` class is included that provides
 information about that session:
 
 ```D
-TLS_Protocol_Version version_() const;
+TLS_Protocol_Version _version() const;
 ```
 
 Returns the `TLS_Protocol_Version` object that was negotiated
