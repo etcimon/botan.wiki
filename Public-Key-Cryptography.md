@@ -25,7 +25,7 @@ Creating New Private Keys
 -------------------------
 
 Creating a new private key requires two things: a source of random numbers
-(see `random_number_generators`) and some algorithm specific parameters
+(see [[Random Number Generators|Random-Number-Generators]]) and some algorithm specific parameters
 that define the *security level* of the resulting key. For instance, the
 security level of an RSA key is (at least in part) defined by the length of
 the public key modulus in bits. So to create a new RSA private key, you would
@@ -74,7 +74,7 @@ class ElGamal_PrivateKey {
 The optional *x* parameter to each of these contructors is a private key
 value. This allows you to create keys where the private key is formed by
 some special technique; for instance you can use the hash of a password (see
-`pbkdf` for how to do that) as a private key value. Normally, you would
+[[PBKDF Algorithms|PBKDF-Algorithms]] for how to do that) as a private key value. Normally, you would
 leave the value as zero, letting the class generate a new random key.
 
 Finally, given an `EC_Group` object, you can create a new ECDSA,
@@ -404,7 +404,7 @@ this(in PK_Key_Agreement_Key key,
 ```
 
 Where *kdf* is a key derivation function (see
-`key_derivation_function`) and *mac* is a
+[[Key Derivation Functions|Key-Derivation-Functions]]) and *mac* is a
 MessageAuthenticationCode.
 
 The decryption classes are named `PK_Decryptor`, `PK_Decryptor_EME`, and
