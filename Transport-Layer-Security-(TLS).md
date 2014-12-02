@@ -13,7 +13,7 @@ network layer. Instead, it calls a user provided callback (hereafter
 other party (for instance, by writing it to a network socket), and
 whenever the application receives some data from the counterparty (for
 instance, by reading from a network socket) it passes that information
-to TLS using :cpp:func:`TLS_Channel::received_data`. If the data
+to TLS using `TLS_Channel.received_data`. If the data
 passed in results in some change in the state, such as a handshake
 completing, or some data or an alert being received from the other
 side, then a user provided callback will be invoked. If the reader is
@@ -49,7 +49,7 @@ void alert_cb(Alert alert, in ubyte[] data)
 
 Called when an alert is received. Normally, data is null and
 data_len is 0, as most alerts have no associated data. However,
-if TLS heartbeats (see `rfc 6520`) were negotiated, and we
+if TLS heartbeats (see [RFC 6520](http://tools.ietf.org/html/rfc6520)) were negotiated, and we
 initiated a heartbeat, then if/when the other party responds,
 `alert_cb` will be called with whatever data was included in
 the heartbeat response (if any) along with a psuedo-alert value
@@ -235,11 +235,11 @@ which allows for session resumption upon reconnecting to a server.
 In the absence of a need for persistent sessions, use
 class `TLS_Session_Manager_In_Memory` which caches
 connections for the lifetime of a single process. See
-`tls_session_managers` for more about session managers.
+[TLS Session Managers](#session_managers) for more about session managers.
 
 The *credentials_manager* is an interface that will be called to
 retrieve any certificates, secret keys, pre-shared keys, or SRP
-intformation; see :doc:`credentials_manager` for more information.
+intformation; see [[Credentials Manager|Credentials-Manager]] for more information.
 
 Use *server_info* to specify the DNS name of the server you are
 attempting to connect to, if you know it. This helps the server
@@ -403,7 +403,7 @@ the session, and an attacker who recovers it could
 recover plaintext of previous sessions or
 impersonate one side to the other.
 
-TLS Session Managers
+<a name="session_managers"></a>TLS Session Managers
 ----------------------------------------
 
 You may want sessions stored in a specific format or storage type. To
