@@ -76,9 +76,9 @@ outputs that look like this:
 `"$2a$12$7KIYdyv8Bp32WAvc.7YvI.wvRlyVn0HP/EhPmmOyMQA4YKxINO0p2"`
 
 ```D
-string generate_bcrypt(in string password, 
-                       RandomNumberGenerator rng, 
-					   short work_factor = 10);
+string generateBcrypt(in string password, 
+                      RandomNumberGenerator rng, 
+                      short work_factor = 10);
 ```
 
 Takes the password to hash, a rng, and a work factor. Higher values
@@ -86,7 +86,7 @@ increase the amount of time the algorithm runs, increasing the cost
 of cracking attempts. The resulting hash is returned as a string.
 
 ```D
-bool check_bcrypt(in string password, in string hash);
+bool checkBcrypt(in string password, in string hash);
 ```
 
 Takes a password and a bcrypt output and returns true if the
@@ -102,10 +102,10 @@ Botan also provides a password hashing technique called passhash9, in
 `"$9$AAAKxwMGNPSdPkOKJS07Xutm3+1Cr3ytmbnkjO6LjHzCMcMQXvcT"`
 
 ```D
-string generate_passhash9(in string password, 
-                          RandomNumberGenerator rng,
-						  short work_factor = 10, 
-						  ubyte alg_id = 1);
+string generatePasshash9(in string password, 
+                         RandomNumberGenerator rng,
+                         short work_factor = 10, 
+                         ubyte alg_id = 1);
 ```
 
 Functions much like `generate_bcrypt`. The last parameter,
@@ -117,7 +117,7 @@ using 96 bits of salt taken from `rng`. The iteration count is
 encoded as a 16-bit integer and is multiplied by 10000.
 
 ```D
-bool check_passhash9(in string password, in string hash);
+bool checkPasshash9(in string password, in string hash);
 ```
 
-Functions much like `check_bcrypt`
+Functions much like `checkBcrypt`
