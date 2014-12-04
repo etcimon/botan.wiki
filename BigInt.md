@@ -21,7 +21,7 @@ These functions are static member functions, so they would be called like this:
 
 ```D
 BigInt n1 = ...; // some number
-Secure_Vector!ubyte n1_encoded = BigInt.encode(n1);
+SecureVector!ubyte n1_encoded = BigInt.encode(n1);
 BigInt n2 = BigInt.decode(n1_encoded);
 assert(n1 == n2);
 ```
