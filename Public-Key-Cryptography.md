@@ -44,9 +44,9 @@ Algorithms based on the discrete-logarithm problem uses what is called a
 *group*; a group can safely be used with many keys, and for some operations,
 like key agreement, the two keys *must* use the same group.  There are
 currently two kinds of discrete logarithm groups supported in botan: the
-integers modulo a prime, represented by :ref:`dl_group`, and elliptic curves
-in GF(p), represented by :ref:`ec_group`. A rough generalization is that the
-larger the group is, the more secure the algorithm is, but coorespondingly the
+integers modulo a prime, represented by `DLGroup`, and elliptic curves
+in GF(p), represented by `ECGroup`. A rough generalization is that the
+larger the group is, the more secure the algorithm is, but correspondingly the
 slower the operations will be.
 
 Given a `DLGroup`, you can create new DSA, Diffie-Hellman, and
@@ -71,7 +71,7 @@ class ElGamal_PrivateKey {
 }
 ```
 
-The optional *x* parameter to each of these constructors is a private key
+The optional `x` parameter to each of these constructors is a private key
 value. This allows you to create keys where the private key is formed by
 some special technique; for instance you can use the hash of a password (see
 [[PBKDF Algorithms|PBKDF-Algorithms]] for how to do that) as a private key value. Normally, you would
