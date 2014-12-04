@@ -15,21 +15,21 @@ perform an SRP exchange.
 
 
 ```D
-BigInt generate_srp6_verifier(in string identifier,
+BigInt generateSrp6Verifier(in string identifier,
                               in string password,
                               in Vector!ubyte salt,
                               in string group_id,
                               in string hash_id);
 
 
-Pair!(BigInt, SymmetricKey) srp6_client_agree(
+Pair!(BigInt, SymmetricKey) srp6ClientAgree(
                                   in string username,
                                   in string password,
                                   in string group_id,
                                   in string hash_id,
                                   in Vector!ubyte salt,
                                   in BigInt B,
-                                  RandomNumberGenerator& rng);
+                                  RandomNumberGenerator rng);
 
-string srp6_group_identifier(in BigInt N, in BigInt g);
+string srp6GroupIdentifier(in BigInt N, in BigInt g);
 ```
