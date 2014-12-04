@@ -5,15 +5,15 @@ This is a set of simple routines that encrypt some data using a
 passphrase. There are defined in the header `botan.constructs.cryptobox`.
 
 ```D
-string encrypt(in byte* input, size_t input_len,
+string encrypt(in ubyte* input, size_t input_len,
                in string passphrase,
                RandomNumberGenerator rng);
 ```
 
-Encrypt the contents using *passphrase*.
+Encrypt the contents using `passphrase`.
 
 ```D
-string decrypt(in byte* input, size_t input_len, in string passphrase);
+string decrypt(in ubyte* input, size_t input_len, in string passphrase);
 
 string decrypt(in string input, in string passphrase);
 ```
