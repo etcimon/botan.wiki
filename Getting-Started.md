@@ -1,7 +1,3 @@
-
-Getting Started
-========================================
-
 All library modules are included like so:
 
 ```D
