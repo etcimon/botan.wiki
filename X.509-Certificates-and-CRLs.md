@@ -6,40 +6,40 @@ the certificate really "owns" the private key corresponding to the
 public key in the certificate.
 
 The major certificate format in use today is X.509v3, used for instance
-in the :doc:`tls` protocol. A X.509 certificate is represented by `class X509_Certificate`:
+in the [[TLS|Transport-Layer-Security-(TLS)]] protocol. A X.509 certificate is represented by `class X509Certificate`:
 
 ```D
-Public_Key subject_public_key() const;
+Public_Key subjectPublicKey() const;
 ```
 
 Returns the public key of the subject
 
 ```D
-X509_DN subject_dn() const;
+X509DN subjectDn() const;
 ```
 
 Returns the distinguished name of the issuer
 
 ```D
-X509_DN subject_dn() const;
+X509DN subjectDn() const;
 ```
 
 Returns the distinguished name of the issuer
 
 ```D
-string start_time() const;
+string startTime() const;
 ```
 
 Returns the point in time the certificate becomes valid
 
 ```D
-string end_time() const;
+string endTime() const;
 ```
 
 Returns the point in time the certificate expires
 
 When working with certificates, the main class to remember is
-`X509_Certificate`. You can read an object of this type, but you
+`X509Certificate`. You can read an object of this type, but you
 can't create one on the fly; a CA object is necessary for making a new
 certificate. So for the most part, you only have to worry about
 reading them in, verifying the signatures, and getting the bits of
@@ -56,9 +56,10 @@ So what's in an X.509 certificate?
 -----------------------------------
 
 Obviously, you want to be able to get the public key. This is achieved
-by calling the member function `subject_public_key`, which will
-return a `Public_Key`\*. As to what to do with this, read about
-`load_key` in :ref:`serializing_public_keys`. In the general case,
+by calling the member function `subjectPublicKey`, which will
+return a `PublicKey`. As to what to do with this, read about
+`loadKey` in [Serializing Public Keys](Public-Key-Cryptography#serializing-public-keys). 
+In the general case,
 this could be any kind of public key, though 99% of the time it will
 be an RSA key. However, Diffie-Hellman, DSA, and ECDSA keys are also
 supported, so be careful about how you treat this. It is also a wise
@@ -160,17 +161,17 @@ format; the constructor will figure out which format without any extra
 information. For example:
 
 ```D
-   X509_CRL crl1 = X509_CRL("crl1.der");
+   X509CRL crl1 = X509CRL("crl1.der");
 
-   DataSource_Stream input = DataSource_Stream("crl2.pem");
-   X509_CRL crl2 = X509_CRL(input);
+   DataSourceStream input = DataSourceStream("crl2.pem");
+   X509CRL crl2 = X509CRL(input);
 ```
 
-After that, pass the `X509_CRL` object to a `X509_Store` object
+After that, pass the `X509CRL` object to a `X509Store` object
 with:
 
 ```D
-X509_Code add_crl(in X509_CRL crl);
+X509Code addCrl(in X509CRL crl);
 ```
 
 and all future verifications will take into account the certificates
@@ -180,93 +181,92 @@ that the CRL could not be processed due to some problem (which could
 be something like the issuing certificate could not being found, an
 invalid signature, or the CRL having some format problem).
 
-Reading Certificates
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+### Reading Certificates
 
-`X509_Certificate` has two constructors, each of which takes a source of
+`X509Certificate` has two constructors, each of which takes a source of
 data; a filename to read, and a `DataSource&`::
 
 ```D
-   auto cert1 = X509_Certificate("cert1.pem");
+   auto cert1 = X509Certificate("cert1.pem");
 
    /* This file contains two certificates, concatenated */
-   auto input = DataSource_Stream("certs2_and_3.pem");
+   auto input = DataSourceStream("certs2_and_3.pem");
 
-   auto cert2 = X509_Certificate(input); // read the first cert
-   auto cert3 = X509_Certificate(input); // read the second cert
+   auto cert2 = X509Certificate(input); // read the first cert
+   auto cert3 = X509Certificate(input); // read the second cert
 ```
    
 Certificate Stores
 ----------------------------------------
 
-An object of type `Certificate_Store` is a generalized interface to
+An object of type `CertificateStore` is a generalized interface to
 an external source for certificates (and CRLs). Examples of such a
 store would be one that looked up the certificates in a SQL database,
 or by contacting a CGI script running on a HTTP server. There are
 currently three mechanisms for looking up a certificate, and one for
 retrieving CRLs. By default, most of these mechanisms will return an
-empty `std::vector` of `X509_Certificate`. This storage mechanism
+empty `Vector` of `X509Certificate`. This storage mechanism
 is *only* queried when doing certificate validation: it allows you to
 distribute only the root key with an application, and let some online
 method handle getting all the other certificates that are needed to
 validate an end entity certificate. In particular, the search routines
 will not attempt to access the external database.
 
-The three certificate lookup methods are `by_SKID` (Subject Key
-Identifier), `by_name` (the CommonName DN entry), and `by_email`
+The three certificate lookup methods are `bySKID` (Subject Key
+Identifier), `byName` (the CommonName DN entry), and `byEmail`
 (stored in either the distinguished name, or in a
 subjectAlternativeName extension). The name and email versions take a
-`std::string`, while the SKID version takes a
-`secure_vector<byte>` containing the subject key identifier in raw
-binary. You can choose not to implement `by_name` or `by_email`,
-but `by_SKID` is mandatory to implement, and, currently, is the only
-version that is used by `X509_Store`.
+`string`, while the SKID version takes a
+`SecureVector!ubyte` containing the subject key identifier in raw
+binary. You can choose not to implement `byName` or `byEmail`,
+but `bySKID` is mandatory to implement, and, currently, is the only
+version that is used by `X509Store`.
 
-Finally, there is a method for finding CRLs, called `get_crls_for`,
-that takes an `X509_Certificate` object, and returns a
-`std::vector` of `X509_CRL`. While normally there will be only one
+Finally, there is a method for finding CRLs, called `getCrlsFor`,
+that takes an `X509Certificate` object, and returns a
+`std::vector` of `X509CRL`. While normally there will be only one
 CRL, the use of the vector makes it easy to return no CRLs (eg, if the
 certificate store doesn't support retrieving them), or return multiple
 ones (for example, if the certificate store can't determine precisely
 which key was used to sign the certificate). Implementing the function
 is optional, and by default will return no CRLs. If it is available,
-it will be used by `X509_CRL`.
+it will be used by `X509CRL`.
 
-As for using such a store, you have to tell `X509_Store` about it
+As for using such a store, you have to tell `X509Store` about it
 with
 
 ```D
-void add_new_certstore(Certificate_Store new_store);
+void addNewCertstore(CertificateStore new_store);
 ```
 
-The store object will be owned by (and deleted by) `X509_Store`,
+The store object will be owned by (and deleted by) `X509Store`,
 so make sure to allocate it with `new`.
 
 Path Validation
 ----------------------------------------
 
 The process of validating a certfificate chain up to a trusted root is
-called `path validation`, and in botan that operation is handled by a
-set of functions in `botan.cert.x509.x509path` named `x509_path_validate`:
+called "path validation", and in botan that operation is handled by a
+set of functions in `botan.cert.x509.x509path` named `x509PathValidate`:
 
 ```D
- Path_Validation_Result
-     x509_path_validate(in X509_Certificate end_cert,
-                        in Path_Validation_Restrictions restrictions,
-                        in Certificate_Store store);
+ PathValidationResult
+     x509PathValidate(in X509Certificate end_cert,
+                      in PathValidationRestrictions restrictions,
+                      in Certificate_Store store);
 ```
 
-The result of the validation is returned as a class `Path_Validation_Result`:
+The result of the validation is returned as a class `PathValidationResult`:
 
 ```D
-bool successful_validation() const;
+bool successfulValidation() const;
 ```
 
-Returns true if a certificate path from *end_cert* to a trusted
+Returns true if a certificate path from `end_cert` to a trusted
 root was found and all path validation checks passed.
 
 ```D
-string result_string() const;
+string resultString() const;
 ```
 
 Returns a descriptive string of the validation status (for
@@ -275,31 +275,31 @@ instance "Verified", "Certificate is not yet valid", or
 the `result` function below.
 
 ```D
-const X509_Certificate trust_root() const;
+const X509Certificate trustRoot() const;
 ```
 
 If the validation was successful, returns the certificate which
 is acting as the trust root for *end_cert*.
 
 ```D
-const Vector!X509_Certificate cert_path() const;
+const Vector!X509Certificate certPath() const;
 ```
 
 Returns the full certificate path starting with the end entity
 certificate and ending in the trust root.
 
 ```D
-Certificate_Status_Code result() const;
+CertificateStatusCode result() const;
 ```
 
 Returns the 'worst' error that occured during validation.  For
 instance, we do not want an expired certificate with an invalid
 signature to be reported to the user as being simply expired (a
-relativly innocuous and common error) when the signature isn't
+relatively innocuous and common error) when the signature isn't
 even valid.
 
 ```D
-const Vector!(RedBlackTree!Certificate_Status_Code) all_statuses() const;
+const Vector!(RedBlackTree!CertificateStatusCode) allStatuses() const;
 ```
 
 For each certificate in the chain, returns a set of status which
@@ -307,14 +307,14 @@ indicate all errors which occurred during validation. This is
 primarily useful for diagnostic purposes.
 
 ```D
-RedBlackTree!string trusted_hashes() const;
+RedBlackTree!string trustedHashes() const;
 ```
 
 Returns the set of all cryptographic hash functions which are
 implicitly trusted for this validation to be correct.
 
 
-A `Path_Validation_Restrictions` class is passed to the path
+A `PathValidationRestrictions` class is passed to the path
 validator and specifies restrictions and options for the validation
 step. The two constructors are:
 
@@ -340,7 +340,7 @@ this(bool require_rev = false,
 ```
 
 A variant of the above with some convenient defaults. The current
-default `minimum_key_strength` of 80 roughly cooresponds to 1024
+default `minimum_key_strength` of 80 roughly corresponds to 1024
 bit RSA. The set of trusted hashes is set to all SHA-2 variants,
 and, if `minimum_key_strength` is less than or equal to 80, then
 SHA-1 signatures will also be accepted.
@@ -348,21 +348,21 @@ SHA-1 signatures will also be accepted.
 Certificate Authorities
 ---------------------------------
 
-A CA is represented by the type `X509_CA`, which can be found in
+A CA is represented by the type `X509CA`, which can be found in
 `botan.cert.x509.x509_ca. A CA always needs its own certificate, which can either
 be a self-signed certificate (see below on how to create one) or one
 issued by another CA (see the section on PKCS #10 requests). Creating
 a CA object is done by the following constructor:
 
 ```D
-this(in X509_Certificate cert, in Private_Key key);
+this(in X509Certificate cert, in PrivateKey key);
 ```
 
 The private key is the private key corresponding to the public key in the
 CA's certificate.
 
 Requests for new certificates are supplied to a CA in the form on PKCS #10 
-certificate requests (called a `PKCS10_Request` object in
+certificate requests (called a `PKCS10Request` object in
 Botan). These are decoded in a similar manner to
 certificates/CRLs/etc. A request is vetted by humans (who somehow
 verify that the name in the request corresponds to the name of the
@@ -370,7 +370,7 @@ entity who requested it), and then signed by a CA key, generating a
 new certificate:
 
 ```D
-X509_Certificate sign_request(in PKCS10_Request req) const;
+X509Certificate signRequest(in PKCS10Request req) const;
 ```
 
 Here's an example:
@@ -390,7 +390,7 @@ been revoked. Never fear; empty CRLs, which revoke nothing at all, can
 be issued. To generate a new, empty CRL, just call
 
 ```D
-X509_CRL new_crl(Duration to_expiration = 0);
+X509CRL new_crl(Duration to_expiration = 0);
 ```
 
 This function will return a new, empty CRL. The
@@ -403,21 +403,21 @@ want to issue a new CRL that contains all previously revoked
 certificates, along with any new ones. This is done by calling
 
 ```D
-X509_CRL update_crl(in X509_CRL old_crl,
-                    Vector!CRL_Entry new_revoked, 
-                    size_t seconds_to_expiration = 0);
+X509CRL updateCrl(in X509CRL old_crl,
+                   Vector!CRLEntry new_revoked, 
+                   Duration expires_in = 0);
 ```
 
-Where `X509_CRL` is the last CRL this CA issued, and
+Where `X509CRL` is the last CRL this CA issued, and
 `new_revoked` is a list of any newly revoked certificates. The
-function returns a new `X509_CRL` to make available for
+function returns a new `X509CRL` to make available for
 clients.
 
-The `CRL_Entry` type is a structure that contains, at a minimum, the serial
+The `CRLEntry` type is a structure that contains, at a minimum, the serial
 number of the revoked certificate. As serial numbers are never repeated, the
 pairing of an issuer and a serial number (should) distinctly identify any
 certificate. In this case, we represent the serial number as a
-`secure_vector<byte>` called `serial`. There are two additional (optional)
+`SecureVector!ubyte` called `serial`. There are two additional (optional)
 values, an enumeration called `CRL_Code` that specifies the reason for
 revocation (`reason`), and an object that represents the time that the
 certificate became invalid (if this information is known).
@@ -435,8 +435,8 @@ example when setting up a new root CA, or for use in specialized
 protocols. The library provides a utility function for this:
 
 ```D
-X509_Certificate create_self_signed_cert(in X509_Cert_Options opts, 
-                                         in Private_Key key);
+X509Certificate createSelfSignedCert(in X509CertOptions opts, 
+                                     in PrivateKey key);
 ```
 
 Where *key* is the private key you wish to use (the public key,
@@ -455,11 +455,11 @@ Also in `botan.cert.x509.x509self`, there is a function for generating new PKCS 
 certificate requests:
 
 ```D
-PKCS10_Request create_cert_req(in X509_Cert_Options opts, in Private_Key key);
+PKCS10_Request createCertReq(in X509CertOptions opts, in PrivateKey key);
 ```
 
 This function acts quite similarly to
-`create_self_signed_cert`, except it instead returns a PKCS
+`createSelfSignedCert`, except it instead returns a PKCS
 #10 certificate request. After creating it, one would typically
 transmit it to a CA, who signs it and returns a freshly minted X.509
 certificate.
@@ -470,7 +470,7 @@ An example:
 
 ### Certificate Options
 
-What is this `X509_Cert_Options` thing we've been passing around?
+What is this `X509CertOptions` thing we've been passing around?
 It's a class representing a bunch of information that will end up
 being stored into the certificate. This information comes in 3 major
 flavors: information about the subject (CA or end-user), the validity
@@ -492,7 +492,7 @@ supports doing revocations in this manner).
 
 Then there is the validity period; these are set with `not_before`
 and `not_after`. Both of these functions also take a
-`std::string`, which specifies when the certificate should start
+`string`, which specifies when the certificate should start
 being valid, and when it should stop being valid. If you don't set the
 starting validity period, it will automatically choose the current
 time. If you don't set the ending time, it will choose the starting
@@ -505,12 +505,12 @@ or trailing parts of it, for example "2002/11/27 1:50" or
 
 Lastly, you can set constraints on a key. The one you're mostly likely
 to want to use is to create (or request) a CA certificate, which can
-be done by calling the member function `CA_key`. This should only be
+be done by calling the member function `CAKey`. This should only be
 used when needed.
 
 Other constraints can be set by calling the member functions
-`add_constraints` and `add_ex_constraints`. The first takes a
-`Key_Constraints` value, and replaces any previously set value. If
+`addConstraints` and `addExConstraints`. The first takes a
+`KeyConstraints` value, and replaces any previously set value. If
 no value is set, then the certificate key is marked as being valid for
 any usage.  You can set it to any of the following (for more than one
 usage, OR them together): `DIGITAL_SIGNATURE`, `NON_REPUDIATION`,
@@ -521,7 +521,7 @@ should either consult the appropriate standards document (such as RFC
 3280), or just not call `add_constraints`, in which case the
 appropriate values will be chosen for you.
 
-The second function, `add_ex_constraints`, allows you to specify an
+The second function, `addExConstraints`, allows you to specify an
 OID that has some meaning with regards to restricting the key to
 particular usages. You can, if you wish, specify any OID you like, but
 there is a set of standard ones that other applications will be able
