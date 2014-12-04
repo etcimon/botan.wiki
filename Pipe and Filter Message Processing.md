@@ -394,8 +394,7 @@ void reset()
   pipe is retained after a `reset`, and `reset` does not affect
   message numbers (discussed later).
 
-Giving Data to a Pipe
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+### Giving Data to a Pipe
 
 Input to a `Pipe` is delimited into messages, which can be read from
 independently (ie, you can read 5 ubytes from one message, and then all of
