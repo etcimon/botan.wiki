@@ -36,6 +36,7 @@ stored in `trusted_roots`.
 ```D
 bool affirmative_response_for(in X509Certificate issuer, 
                               in X509Certificate subject) const
+```
 
 Returns true if and only if this OCSP response is not an error,
 is signed correctly, and the response indicates that `subject`
