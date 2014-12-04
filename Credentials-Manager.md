@@ -28,7 +28,7 @@ The default implementation returns an empty list.
 ```D
 void verifyCertificateChain(in string type,
                             in string hostname,
-                            Vector!X509_Certificate cert_chain);
+                            Vector!X509Certificate cert_chain);
 ```
 
 Verifies the certificate chain in `cert_chain`, assuming the
@@ -71,9 +71,9 @@ we have one of type `cert_key_type` and we would like to use a
 certificate in this `type` / `context`.
 	
 ```D
-Private_Key privateKeyFor(in X509Certificate cert, 
-                            in string type,
-							in string context);
+PrivateKey privateKeyFor(in X509Certificate cert, 
+                         in string type,
+                         in string context);
 ```
 
 Return the private key for this certificate. The `cert` will be
@@ -156,8 +156,8 @@ can help a client understand what PSK to use.
 
 ```D
 string pskIdentity(in string type, 
-                    in string context, 
-					in string identity_hint);
+                   in string context,
+                   in string identity_hint);
 ```
 
 Returns the identity we would like to use given this `type` and
