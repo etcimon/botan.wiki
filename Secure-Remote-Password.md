@@ -16,20 +16,19 @@ perform an SRP exchange.
 
 ```D
 BigInt generateSrp6Verifier(in string identifier,
-                              in string password,
-                              in Vector!ubyte salt,
-                              in string group_id,
-                              in string hash_id);
+                            in string password,
+                            in Vector!ubyte salt,
+                            in string group_id,
+                            in string hash_id);
 
 
-Pair!(BigInt, SymmetricKey) srp6ClientAgree(
-                                  in string username,
-                                  in string password,
-                                  in string group_id,
-                                  in string hash_id,
-                                  in Vector!ubyte salt,
-                                  in BigInt B,
-                                  RandomNumberGenerator rng);
+Pair!(BigInt, SymmetricKey) srp6ClientAgree(in string username,
+                                            in string password,
+                                            in string group_id,
+                                            in string hash_id,
+                                            in Vector!ubyte salt,
+                                            in BigInt B,
+                                            RandomNumberGenerator rng);
 
 string srp6GroupIdentifier(in BigInt N, in BigInt g);
 ```
