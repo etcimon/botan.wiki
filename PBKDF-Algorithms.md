@@ -1,7 +1,7 @@
 There are various procedures for turning a passphrase into a arbitrary
 length key for use with a symmetric cipher. A general interface for
-such algorithms is presented in `pbkdf.h`. The main function is
-`derive_key`, which takes a passphrase, a salt, an iteration count,
+such algorithms is presented in `botan.pbkdf.pbkdf`. The main function is
+`deriveKey`, which takes a passphrase, a salt, an iteration count,
 and the desired length of the output key, and returns a key of that
 length, deterministically produced from the passphrase and salt. If an
 algorithm can't produce a key of that size, it will throw an exception
@@ -14,35 +14,35 @@ longer to compute the final key (reducing the speed of brute-force
 attacks of various kinds). Most standards recommend an iteration count
 of at least 10000. Currently defined PBKDF algorithms are
 "PBKDF1(digest)", "PBKDF2(digest)", and "OpenPGP-S2K(digest)"; you can
-retrieve any of these using the `get_pbkdf`, found in
+retrieve any of these using the `getPbkdf`, found in
 `botan.libstate.lookup`. As of this writing, "PBKDF2(SHA-256)" with 10000
 iterations and a 16 byte salt is recommend for new applications.
 
 ```D
-OctetString derive_key(size_t output_len, in string passphrase, 
-                       in ubyte* salt, size_t salt_len, size_t iterations) const
+OctetString deriveKey(size_t output_len, in string passphrase, 
+                      in ubyte* salt, size_t salt_len, size_t iterations) const
 ```
 
-Computes a key from *passphrase* and the *salt* (of length
-*salt_len* bytes) using an algorithm-specific interpretation of
-*iterations*, producing a key of length *output_len*.
+Computes a key from `passphrase` and the `salt` (of length
+`salt_len` bytes) using an algorithm-specific interpretation of
+`iterations`, producing a key of length `output_len`.
 
 Use an iteration count of at least 10000. The salt should be
 randomly chosen by a good random number generator (see
-`random_number_generators` for how), or at the very least
+[[Random Number Generators|Random-Number-Generators]] for how), or at the very least
 unique to this usage of the passphrase.
 
 If you call this function again with the same parameters, you will
 get the same key.
 
 ```D
-   PBKDF pbkdf = get_pbkdf("PBKDF2(SHA-256)");
-   AutoSeeded_RNG rng;
+   PBKDF pbkdf = getBbkdf("PBKDF2(SHA-256)");
+   AutoSeededRNG rng;
 
-   Secure_Vector!ubyte salt = rng.random_vec(16);
-   OctetString aes256_key = pbkdf->derive_key(32, "password",
-                                              salt.ptr, salt.length,
-                                              10000);
+   SecureVector!ubyte salt = rng.random_vec(16);
+   OctetString aes256_key = pbkdf.derive_key(32, "password",
+                                             salt.ptr, salt.length,
+                                             10000);
 ```
 
 OpenPGP S2K
