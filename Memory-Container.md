@@ -5,7 +5,7 @@ floating around in memory for later retrieval.
 
 For this reason the library uses a `Vector` with a custom
 allocator that will zero memory before deallocation, named via typedef
-as `Secure_Vector`. Because it is simply a STL vector with a custom
+as `SecureVector`. Because it is simply a STL vector with a custom
 allocator, it has an identical API to the `Vector` you know and
 love.
 
@@ -17,7 +17,7 @@ of memory. On these systems, allocations first attempt to allocate out
 of this small locked pool, and then if that fails will fall back to
 normal heap allocations.
 
-The `Secure_Vector` template is only meant for primitive data types
+The `SecureVector` template is only meant for primitive data types
 (bytes or ints): if you want a container of higher level Botan
 objects, you can just use a `Vector`, since these objects know
 how to clear themselves when they are destroyed. You cannot, however,
