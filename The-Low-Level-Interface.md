@@ -1,11 +1,10 @@
-
 Botan has two different interfaces. The one documented in this section
 is meant more for implementing higher-level types (see the section on
 filters, earlier in this manual) than for use by applications. Using
 it safely requires a solid knowledge of encryption techniques and best
 practices, so unless you know, for example, what CBC mode and nonces
 are, and why PKCS #1 padding is important, you should avoid this
-interface in favor of something working at a higher level.
+interface in favour of something working at a higher level.
 
 Basic Algorithm Abilities
 -------------------------
@@ -36,15 +35,15 @@ T clone()
 ```
 
 This function is central to Botan's name-based interface. The
-`clone` has many different return types, such as `BlockCipher`\*
-and `HashFunction`\*, depending on what kind of object it is called
+`clone` has many different return types, such as `BlockCipher`
+and `HashFunction`, depending on what kind of object it is called
 on. Note that unlike Java's clone, this returns a new object in a
 "pristine" state; that is, operations done on the initial object
 before calling `clone` do not affect the initial state of the new
 clone.
 
-Cloned objects can (and should) be deallocated with the D `delete`
-operator.
+Cloned objects should be stored in a `Unique!` or a `scoped!` object 
+to minimize GC collection cycles.
 
 Keys and IVs
 ---------------------------------
@@ -75,7 +74,7 @@ this(in byte* input, size_t length);
 This constructor copies its input.
 
 ```D
-toString() const
+string toString() const
 ```
 
 Returns the hex representation of the key or IV
@@ -91,45 +90,43 @@ algorithm specification and the implementation. You can query any
 botan object to find out what key length(s) it supports.
 
 To make this similarity in terms of keying explicit, all algorithms of
-those types are derived from the :cpp:class`SymmetricAlgorithm` base.
+those types are derived from the `SymmetricAlgorithm` base class.
 This type provides functions for setting the key, and querying
 restrictions on the size of the key.
 
-.. cpp:class:: SymmetricAlgorithm
-
 ```D
-void set_key(in ubyte* key, size_t length);
-void set_key(const SymmetricKey key);
+void setKey(in ubyte* key, size_t length);
+void setKey(in SymmetricKey key);
 ```
 
 This sets the key to the value specified. Most algorithms only
 accept keys of certain lengths. If you attempt to call
-`set_key` with a key length that is not supported, the
-exception `Invalid_Key_Length` will be thrown.
+`setKey` with a key length that is not supported, the
+exception `InvalidKeyLength` will be thrown.
 
-In all cases, `set_key` must be called on an object before any
+In all cases, `setKey` must be called on an object before any
 data processing (encryption, decryption, etc) is done by that
 object. If this is not done, the results are undefined.
 
 ```D
-bool valid_keylength(size_t length) const
+bool validKeylength(size_t length) const
 ```
 
-This function returns true if and only if *length* is a valid
+This function returns true if and only if `length` is a valid
 keylength for the algorithm.
 
 ```D
-size_t minimum_keylength() const
+size_t minimumKeylength() const
 ```
 
-Return the smallest key length (in bytes) that is acceptible for the
+Return the smallest key length (in bytes) that is acceptable for the
 algorithm.
 
 ```D
-size_t maximum_keylength() const
+size_t maximumKeylength() const
 ```
 
-Return the largest key length (in bytes) that is acceptible for the
+Return the largest key length (in bytes) that is acceptable for the
 algorithm
 
 Block Ciphers
@@ -139,25 +136,25 @@ All block ciphers classes in botan are subclasses of `BlockCipher`,
 which subclasses the `SymmetricAlgorithm` interface.
 
 ```D
-@property size_t block_size() const
+@property size_t blockSize() const
 ```
 
 Returns the block size of the cipher in bytes
 
 ```D
-void encrypt_n(in ubyte* input, ubyte* output, size_t n) const
+void encryptN(in ubyte* input, ubyte* output, size_t n) const
 ```
 
-Encrypt *n* blocks of data, taking the input from the array *in*
-and placing the ciphertext into *out*. The two pointers may be
+Encrypt `n` blocks of data, taking the input from the array `input`
+and placing the ciphertext into `output`. The two pointers may be
 identical, but should not overlap ranges.
 
 ```D
 void encrypt(in ubyte* input, ubyte* output) const
 ```
 
-Encrypt a single block, taking the input from *in* and placing
-it in *out*. Acts like :cpp:func:`encrypt_n`\ (in, out, 1).
+Encrypt a single block, taking the input from `input` and placing
+it in `output`. Acts like a call to `encryptN(input, output, 1)`.
 
 ```D
 void encrypt(ubyte* block) const
@@ -166,7 +163,7 @@ void encrypt(ubyte* block) const
 Identical to `encrypt`(block, block)
 
 ```D
-void decrypt_n(in ubyte* input, ubyte output, size_t n) const
+void decryptN(in ubyte* input, ubyte output, size_t n) const
 ```
 
 Decrypt *n* blocks of data, taking the input from *in* and
@@ -177,8 +174,8 @@ identical, but should not overlap ranges.
 void decrypt(in ubyte* input, ubyte* output) const
 ```
 
-Decrypt a single block, taking the input from *in* and placing it
-in *out*. Acts like :cpp:func:`decrypt_n`\ (in, out, 1).
+Decrypt a single block, taking the input from `input` and placing it
+in `output`. Acts like a call to `decryptN(input, output, 1)`.
 
 ```D
 void decrypt(ubyte* block) const
@@ -192,7 +189,7 @@ Identical to `decrypt`(block, block)
 
 Returns the native parallelism of this implementation, ie how
 many blocks can be processed in parallel if sufficient data is
-passed to :cpp:func:`encrypt_n` or :cpp:func:`decrypt_n`.
+passed to `encryptN` or `decryptN`.
 
 Stream Ciphers
 ---------------------------------
@@ -203,7 +200,7 @@ cipher. Also, you may encrypt any length of data in one go (in byte
 amounts).
 
 ```D
-void encrypt(const ubyte* in, ubyte* out, size_t length);
+void encrypt(const ubyte* input, ubyte* output, size_t length);
 void encrypt(ubyte* data, size_t length);
 ```
 
@@ -219,7 +216,7 @@ from the base class `BufferedComputation`, which has the following
 functions.
 
 ```D
-size_t output_length()
+size_t outputLength()
 ```
 
 Return the size of the output of this function.
@@ -230,15 +227,15 @@ void update(ubyte input);
 void update(in string input);
 ```
 
-Updates the hash/mac calculation with *input*.
+Updates the hash/mac calculation with `input`.
 
 ```D
-void flush(ubyte* output)
-Secure_Vector!ubyte flush()
+void flush(ubyte* output);
+SecureVector!ubyte flush();
 ```
 
 Complete the hash/MAC calculation and place the result into `output`.
-For the argument taking an array, exactly `output_length` bytes will
+For the argument taking an array, exactly `outputLength` bytes will
 be written. After you call `flush`, the hash function is reset to
 its initial state, so it may be reused immediately.
 
