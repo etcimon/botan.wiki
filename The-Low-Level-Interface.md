@@ -4,7 +4,7 @@ filters, earlier in this manual) than for use by applications. Using
 it safely requires a solid knowledge of encryption techniques and best
 practices, so unless you know, for example, what CBC mode and nonces
 are, and why PKCS #1 padding is important, you should avoid this
-interface in favour of something working at a higher level.
+interface in favor of something working at a higher level.
 
 Basic Algorithm Abilities
 -------------------------
