@@ -6,7 +6,7 @@ will vary, even if they are supplied with the same seed (ie, two
 same output, because the value of high resolution timers is added to
 the state at various points).
 
-To create a random number generator, instantiate a `AutoSeeded_RNG`
+To create a random number generator, instantiate a `AutoSeededRNG`
 object. This object will handle choosing the right algorithms from the
 set of enabled ones and doing seeding using OS specific
 routines. The main service a RandomNumberGenerator provides is, of
@@ -22,7 +22,7 @@ Generates a single random byte and returns it
 void randomize(ubyte* data, size_t length);
 ```
 
-Places *length* bytes into the array pointed to by *data*
+Places `length` bytes into the array pointed to by `data`
 
 To ensure good quality output, a PRNG needs to be seeded with truly
 random data. Normally this is done for you. However it may happen that
@@ -30,7 +30,7 @@ your application has access to data that is potentially unpredictable
 to an attacker. If so, use
 
 ```D
-void add_entropy(in byte* data, size_t length);
+void addEntropy(in ubyte* data, size_t length);
 ```
 
 which incorporates the data into the current randomness state. Don't
@@ -91,7 +91,7 @@ doesn't matter, because we have a very abundant supply).
 
 ### ANSI X9.31
 
-`ANSI_X931_PRNG` is the standard issue X9.31 Appendix A.2.4 PRNG,
+`ANSIX931PRNG` is the standard issue X9.31 Appendix A.2.4 PRNG,
 though using AES-256 instead of 3DES as the block cipher. This PRNG
 implementation has been checked against official X9.31 test vectors.
 
@@ -113,15 +113,9 @@ gather "real" entropy. This tends to be very system dependent. The
 that will extract entropy from it -- never use the output directly for
 any kind of key or nonce generation!
 
-`EntropySource` has a pair of functions for getting entropy from
-some external source, called `fast_poll` and `slow_poll`. These
-pass a buffer of bytes to be written; the functions then return how
-many bytes of entropy were gathered.
-
 Note for writers of `EntropySource` subclasses: it isn't necessary
 to use any kind of cryptographic hash on your output. The data
 produced by an EntropySource is only used by an application after it
 has been hashed by the `RandomNumberGenerator` that asked for the
 entropy, thus any hashing you do will be wasteful of both CPU cycles
 and entropy.
-
