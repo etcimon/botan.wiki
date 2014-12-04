@@ -16,7 +16,7 @@ SecureVector!ubyte deriveKey(size_t key_len,
 
 SecureVector!ubyte deriveKey(size_t key_len, 
                                in Vector!ubyte secret, 
-                               in byte* salt, size_t salt_len) const
+                               in ubyte* salt, size_t salt_len) const
 
 SecureVector!ubyte deriveKey(size_t key_len, in byte* secret, 
                                size_t secret_len, in string salt) const
