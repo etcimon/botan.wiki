@@ -12,15 +12,15 @@ Ristenpart, Phillip Rogaway, and Till Stegers. FPE is an area of
 ongoing standardization and it is likely that other schemes will be
 included in the future.
 
-To use FE1, use these functions, from `botan.constructs.fpe_fe1`:
+To use FE1, use these functions, from `botan.constructs.fpe_fe1`, class `FE1`:
 
 ```D
-BigInt FPE::fe1_encrypt(in BigInt n, in BigInt X,
-                        in SymmetricKey key, in Vector!ubyte tweak)
+BigInt fe1Encrypt(in BigInt n, in BigInt X,
+                  in SymmetricKey key, in Vector!ubyte tweak)
 ```
 
-Encrypts the value *X* modulo the value *n* using the *key* and
-*tweak* specified. Returns an integer less than *n*. The *tweak* is
+Encrypts the value `X` modulo the value `n` using the `key` and
+`tweak` specified. Returns an integer less than `n`. The `tweak` is
 a value that does not need to be secret that parameterizes the
 encryption function. For instance, if you were encrypting a
 database column with a single key, you could use a per-row-unique
@@ -32,15 +32,15 @@ you might encrypt. For instance, a 16 digit credit card number
 consists of a 15 digit code plus a 1 digit checksum. So to encrypt
 a credit card number, you first remove the checksum, encrypt the 15
 digit value modulo 10<sup>15</sup>, and then calculate what the
-checksum is for the new (ciphertext) number.
+checksum is for the new (ciphertext) number. 
 
 ```D 
-BigInt FPE::fe1_decrypt(in BigInt n, in BigInt X,
-                        in SymmetricKey key, in Vector!ubyte tweak)
+BigInt fe1Decrypt(in BigInt n, in BigInt X,
+                  in SymmetricKey key, in Vector!ubyte tweak)
 ```
 
 Decrypts an FE1 ciphertext produced by `fe1_encrypt`; the
-*n*, *key* and *tweak* should be the same as that provided to the
+`n`, `key` and `tweak` should be the same as that provided to the
 encryption function. Returns the plaintext.
 
 Note that there is not any implicit authentication or checking of
