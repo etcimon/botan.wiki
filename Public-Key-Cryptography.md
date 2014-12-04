@@ -4,24 +4,24 @@ of techniques allowing for encryption, signatures, and key agreement.
 Key Objects
 -----------
 
-Public and private keys are represented by classes `Public_Key` and it's
-subclass `Private_Key`. The use of inheritence here means that a
-`Private_Key` can be converted into a reference to a public key.
+Public and private keys are represented by classes `PublicKey` and it's
+subclass `PrivateKey`. The use of inheritence here means that a
+`PrivateKey` can be converted into a reference to a public key.
 
-None of the functions on `Public_Key` and `Private_Key` itself are
+None of the functions on `PublicKey` and `PrivateKey` itself are
 particularly useful for users of the library, because 'bare' public key
 operations are *very insecure*. The only purpose of these functions is to
 provide a clean interface that higher level operations can be built on. So
 really the only thing you need to know is that when a function takes a
-reference to a `Public_Key`, it can take any public key or private key, and
-similiarly for `Private_Key`.
+reference to a `PublicKey`, it can take any public key or private key, and
+similiarly for `PrivateKey`.
 
-Types of `Public_Key` include `RSA_PublicKey`, `DSA_PublicKey`,
-`ECDSA_PublicKey`, `DH_PublicKey`, `ECDH_PublicKey`, `RW_PublicKey`,
-`NR_PublicKey`,, and `GOST_3410_PublicKey`.  There are corresponding
-`Private_Key` classes for each of these algorithms.
+Types of `PublicKey` include `RSAPublicKey`, `DSAPublicKey`,
+`ECDSAPublicKey`, `DHPublicKey`, `ECDHPublicKey`, `RWPublicKey`,
+`NRPublicKey`,, and `GOST3410PublicKey`.  There are corresponding
+`PrivateKey` classes for each of these algorithms.
 
-Creating New Private Keys
+<a name="creating_new_private_keys"></a>Creating New Private Keys
 -------------------------
 
 Creating a new private key requires two things: a source of random numbers
@@ -32,8 +32,8 @@ the public key modulus in bits. So to create a new RSA private key, you would
 call
 
 ```D
-class RSA_PrivateKey { 
-    this(RandomNumberGenerator& rng, size_t bits); 
+class RSAPrivateKey { 
+    this(RandomNumberGenerator rng, size_t bits); 
 }
 ```
 
@@ -49,48 +49,48 @@ in GF(p), represented by :ref:`ec_group`. A rough generalization is that the
 larger the group is, the more secure the algorithm is, but coorespondingly the
 slower the operations will be.
 
-Given a `DL_Group`, you can create new DSA, Diffie-Hellman, and
+Given a `DLGroup`, you can create new DSA, Diffie-Hellman, and
 Nyberg-Rueppel key pairs with
 
 ```D
 
-class DSA_PrivateKey { 
-    this(RandomNumberGenerator rng, const ref DL_Group group, in BigInt x = 0);
+class DSAPrivateKey { 
+    this(RandomNumberGenerator rng, const ref DLGroup group, in BigInt x = 0);
 }
 
-class DH_PrivateKey {
-    this(RandomNumberGenerator rng, const ref DL_Group group, in BigInt x = 0);
+class DHPrivateKey {
+    this(RandomNumberGenerator rng, const ref DLGroup group, in BigInt x = 0);
 }
 
-class NR_PrivateKey {
-   this(RandomNumberGenerator rng, const ref DL_Group group, in BigInt x = 0);
+class NRPrivateKey {
+   this(RandomNumberGenerator rng, const ref DLGroup group, in BigInt x = 0);
 }
 
 class ElGamal_PrivateKey { 
-   this(RandomNumberGenerator rng, const ref DL_Group group, in BigInt x = 0);
+   this(RandomNumberGenerator rng, const ref DLGroup group, in BigInt x = 0);
 }
 ```
 
-The optional *x* parameter to each of these contructors is a private key
+The optional *x* parameter to each of these constructors is a private key
 value. This allows you to create keys where the private key is formed by
 some special technique; for instance you can use the hash of a password (see
 [[PBKDF Algorithms|PBKDF-Algorithms]] for how to do that) as a private key value. Normally, you would
 leave the value as zero, letting the class generate a new random key.
 
-Finally, given an `EC_Group` object, you can create a new ECDSA,
+Finally, given an `ECGroup` object, you can create a new ECDSA,
 ECDH, or GOST 34.10-2001 private key with
 
 ```D
-class ECDSA_PrivateKey {
-    this(RandomNumberGenerator rng, const ref EC_Group domain, in BigInt x = 0);
+class ECDSAPrivateKey {
+    this(RandomNumberGenerator rng, const ref ECGroup domain, in BigInt x = 0);
 }
 
-class ECDH_PrivateKey {
-   this(RandomNumberGenerator rng, const ref EC_Group domain, in BigInt x = 0);
+class ECDHPrivateKey {
+   this(RandomNumberGenerator rng, const ref ECGroup domain, in BigInt x = 0);
 }
 
-class GOST_3410_PrivateKey {
-   this(RandomNumberGenerator rng, const ref EC_Group domain, in BigInt x = 0);
+class GOST3410PrivateKey {
+   this(RandomNumberGenerator rng, const ref ECGroup domain, in BigInt x = 0);
 }
 ```
 
@@ -103,7 +103,7 @@ unencrypted depending on if a password was given.
 
 `todo: add cmd/keygen.cpp`
 
-Serializing Private Keys Using PKCS #8
+<a name="serializing_private_keys"></a>Serializing Private Keys Using PKCS #8
 ----------------------------------------
 
 The standard format for serializing a private key is PKCS #8, the operations
@@ -112,7 +112,7 @@ encrypted storage.
 
 ```D
 
-Secure_Vector!ubyte BER_encode(in Private_Key key, RandomNumberGenerator rng, 
+SecureVector!ubyte BER_encode(in PrivateKey key, RandomNumberGenerator rng, 
                                in string password, in string pbe_algo = "")
 ```
 
@@ -125,7 +125,7 @@ password based encryption (or PBE) algorithm. If you don't specify a
 PBE, a sensible default will be used.
 
 ```D
-string PEM_encode(in Private_Key key, RandomNumberGenerator rng, 
+string PEM_encode(in PrivateKey key, RandomNumberGenerator rng, 
                   in string pass, in string pbe_algo = "")
 ```
 
@@ -147,13 +147,13 @@ Unencrypted serialization is also supported.
   a passphrase, described above.
 
 ```D
-Secure_Vector!ubyte BER_encode(in Private_Key key);
+SecureVector!ubyte BER_encode(in PrivateKey key);
 ```
 
 Serializes the private key and returns the result.
 
 ```D
-string PEM_encode(in Private_Key key);
+string PEM_encode(in PrivateKey key);
 ```
 
 Serializes the private key, base64 encodes it, and returns the
@@ -163,13 +163,13 @@ Last but not least, there are some functions that will load (and
 decrypt, if necessary) a PKCS #8 private key:
 
 ```D
-Private_Key load_key(DataSource in, RandomNumberGenerator rng, in User_Interface ui);
+PrivateKey loadKey(DataSource in, RandomNumberGenerator rng, in UserInterface ui);
 
-Private_Key load_key(DataSource in, RandomNumberGenerator rng, string passphrase = "");
+PrivateKey loadKey(DataSource in, RandomNumberGenerator rng, string passphrase = "");
 
-Private_Key load_key(in string filename, RandomNumberGenerator rng, in User_Interface ui);
+PrivateKey loadKey(in string filename, RandomNumberGenerator rng, in UserInterface ui);
 
-Private_Key load_key(in string filename, RandomNumberGenerator rng, in string passphrase = "");
+PrivateKey loadKey(in string filename, RandomNumberGenerator rng, in string passphrase = "");
 ```
 
 These functions will return an object allocated key object based on the data
@@ -198,10 +198,10 @@ way to glue together Botan and whatever user interface you happen to be using.
   In a future version, it is likely that `User_Interface` will be
   replaced by a simple callback using `delegate`.
 
-To use `User_Interface`, derive a subclass and implement:
+To use `UserInterface`, derive a subclass and implement:
 
 ```D
-string get_passphrase(in string what, in string source, UI_Result result) const;
+string getPassphrase(in string what, in string source, UIResult result) const;
 ```
 
 The `what` argument specifies what the passphrase is needed for (for
@@ -218,7 +218,7 @@ in `result` (either `OK` or `CANCEL_ACTION`). If `CANCEL_ACTION` is
 returned in `result`, then the return value will be ignored, and the
 caller will take whatever action is necessary (typically, throwing an
 exception stating that the passphrase couldn't be determined). In the
-specific case of PKCS #8 key decryption, a `Decoding_Error` exception will
+specific case of PKCS #8 key decryption, a `DecodingError` exception will
 be thrown; your UI should assume this can happen, and provide appropriate
 error handling (such as putting up a dialog box informing the user of the
 situation, and canceling the operation in progress).
@@ -228,34 +228,34 @@ situation, and canceling the operation in progress).
 To import and export public keys, use these methods from module `botan.pubkey.x509_key`:
 
 ```D
-Vector!ubyte BER_encode(in Public_Key key);
+Vector!ubyte BER_encode(in PublicKey key);
 
-string PEM_encode(in Public_Key key);
+string PEM_encode(in PublicKey key);
 
-Public_Key load_key(DataSource input);
+PublicKey loadKey(DataSource input);
 
-Public_Key load_key(in Secure_Vector!ubyte buffer);
+PublicKey loadKey(in SecureVector!ubyte buffer);
 
-Public_Key load_key(in string filename);
+PublicKey loadKey(in string filename);
 ```
 
 These functions operate in the same way as the ones described in
-`serializing_private_keys`, except that no encryption option is
+[Serializing Private Keys](#serializing_private_keys), except that no encryption option is
 availabe.
 
-### DL_Group
+### DLGroup
 
-As described in `creating_new_private_keys`, a discrete logarithm group
+As described in [Creating New Private Keys](#creating_new_private_keys), a discrete logarithm group
 can be shared among many keys, even keys created by users who do not trust
 each other. However, it is necessary to trust the entity who created the
 group; that is why organization like NIST use algorithms which generate groups
 in a deterministic way such that creating a bogus group would require breaking
 some trusted cryptographic primitive like SHA-2.
 
-Instantiating a `DL_Group` simply requires calling
+Instantiating a `DLGroup` simply requires calling
 
 ```D
-struct DL_Group {
+struct DLGroup {
     this(in string name);
 }
 ```
@@ -281,20 +281,20 @@ maintainers.
 You can generate a new random group using
 
 ```D
-struct DL_Group {
+struct DLGroup {
     this(RandomNumberGenerator rng, PrimeType type, 
 	     size_t pbits, size_t qbits = 0);
 }
 
 The *type* can be either `Strong`, `Prime_Subgroup`, or
-`DSA_Kosherizer`. *pbits* specifies the size of the prime in
-bits. If the *type* is `Prime_Subgroup` or `DSA_Kosherizer`,
+`DSAKosherizer`. *pbits* specifies the size of the prime in
+bits. If the *type* is `Prime_Subgroup` or `DSAKosherizer`,
 then *qbits* specifies the size of the subgroup.
 
-You can serialize a `DL_Group` using
+You can serialize a `DLGroup` using
 
 ```D
-Secure_Vector!ubyte DER_Encode(Format format);
+SecureVector!ubyte DER_Encode(Format format);
 ```
 
 or
@@ -305,8 +305,8 @@ string PEM_encode(Format format);
 
 where *format* is any of
 
-* `ANSI_X9_42` (or `DH_PARAMETERS`) for modp groups
-* `ANSI_X9_57` (or `DSA_PARAMETERS`) for DSA-style groups
+* `ANSI_X9_42` (or `DHPARAMETERS`) for modp groups
+* `ANSI_X9_57` (or `DSAPARAMETERS`) for DSA-style groups
 * `PKCS_3` is an older format for modp groups; it should only
   be used for backwards compatability.
 
@@ -318,9 +318,9 @@ void BER_decode(DataSource source, Format format);
 void PEM_decode(DataSource source);
 ```
 
-### EC_Group
+### ECGroup
 
-An `EC_Group` is initialized by passing the name of the
+An `ECGroup` is initialized by passing the name of the
 group to be used to the constructor. These groups have
 semi-standardized names like "secp256r1" and "brainpool512r1".
 
@@ -334,7 +334,7 @@ based on the discrete logarithm problem need a generator $> 1$.
 Each public key type has a function
 
 ```D
-bool check_key(RandomNumberGenerator rng, bool strong);
+bool checkKey(RandomNumberGenerator rng, bool strong);
 ```
 
 This function performs a number of algorithm-specific tests that the key
@@ -355,34 +355,34 @@ the underlying mathematical properties of the algorithm.  Additionally, they
 will add randomness, so encrypting the same plaintext twice produces two
 different ciphertexts.
 
-The primary interface for encryption is `PK_Encryptor`
+The primary interface for encryption is `PKEncryptor`
 
 ```D
-Secure_Vector!ubyte encrypt(in byte* input, size_t length, RandomNumberGenerator rng) const;
+SecureVector!ubyte encrypt(in ubyte* input, size_t length, RandomNumberGenerator rng) const;
 
-Secure_Vector!ubyte encrypt(in Vector!ubyte input, RandomNumberGenerator rng) const;
+SecureVector!ubyte encrypt(in Vector!ubyte input, RandomNumberGenerator rng) const;
 ```
 
 These encrypt a message, returning the ciphertext.
 
 ```D
-size_t maximum_input_size() const;
+size_t maximumInputSize() const;
 ```
 
 Returns the maximum size of the message that can be processed, in
-bytes. If you call :cpp:func:`PK_Encryptor::encrypt` with a value larger
+ubytes. If you call `PKEncryptor.encrypt` with a value larger
 than this the operation will fail with an exception.
 
-`PK_Encryptor` is only an interface - to actually encrypt you have
+`PKEncryptor` is only an interface - to actually encrypt you have
 to create an implementation, of which there are currently two available in the
-library, `PK_Encryptor_EME` and `DLIES_Encryptor`. DLIES
+library, `PKEncryptorEME` and `DLIES_Encryptor`. DLIES
 is a standard method (from IEEE 1363) that uses a key agreement technique such
 as DH or ECDH to perform message encryption. Normally, public key encryption
 is done using algorithms which support it directly, such as RSA or ElGamal;
-these use the EME class `PK_Encryptor_EME`:
+these use the EME class `PKEncryptorEME`:
 
 ```D
-this(in Public_Key key, string eme);
+this(in PublicKey key, string eme);
 ```
 
 With *key* being the key you want to encrypt messages to. The padding
@@ -392,12 +392,12 @@ The recommended values for *eme* is "EME1(SHA-1)" or "EME1(SHA-256)". If
 you need compatability with protocols using the PKCS #1 v1.5 standard,
 you can also use "EME-PKCS1-v1_5".
 
-class `DLIES_Encryptor`:
+class `DLIESEncryptor`:
 
    Available in the module `botan.pubkey.algo.dlies`
 
 ```D
-this(in PK_Key_Agreement_Key key, 
+this(in PKKeyAgreementKey key, 
      KDF kdf, 
 	 MessageAuthenticationCode mac, 
      size_t mac_key_len = 20);
@@ -407,18 +407,18 @@ Where *kdf* is a key derivation function (see
 [[Key Derivation Functions|Key-Derivation-Functions]]) and *mac* is a
 MessageAuthenticationCode.
 
-The decryption classes are named `PK_Decryptor`, `PK_Decryptor_EME`, and
-`DLIES_Decryptor`. They are created in the exact same way, except they take
+The decryption classes are named `PKDecryptor`, `PKDecryptorEME`, and
+`DLIESDecryptor`. They are created in the exact same way, except they take
 the private key, and the processing function is named `decrypt`.
 
 
 Signatures
 ---------------------------------
 
-Signature generation is performed using class `PK_Signer`:
+Signature generation is performed using class `PKSigner`:
 
 ```D
-this(in Private_Key key, in string emsa, Signature_Format format = IEEE_1363);
+this(in PrivateKey key, in string emsa, Signature_Format format = IEEE_1363);
 ```
 
 Constructs a new signer object for the private key *key* using the
@@ -434,7 +434,7 @@ input directly; if the message is too big, the signing operation will
 fail. Raw is not useful except in very specialized applications. Examples
 are "EMSA1(SHA-1)" and "EMSA4(SHA-256)".
 
-For RSA, use EMSA4 (also called PSS) unless you need compatability with
+For RSA, use EMSA4 (also called PSS) unless you need compatibility with
 software that uses the older PKCS #1 v1.5 standard, in which case use
 EMSA3 (also called "EMSA-PKCS1-v1_5"). For DSA, ECDSA, GOST 34.10-2001,
 and Nyberg-Rueppel, you should use EMSA1.
@@ -445,9 +445,9 @@ format for RSA. For DSA and ECDSA, you can also use
 SEQUENCE value.
 
 ```D
-void update(in byte* input, size_t length);
+void update(in ubyte* input, size_t length);
 void update(in Vector!ubyte input);
-void update(byte input);
+void update(ubyte input);
 ```
 
 These add more data to be included in the signature
@@ -455,25 +455,25 @@ computation. Typically, the input will be provided directly to a
 hash function.
 
 ```D
-Secure_Vector!ubyte signature(RandomNumberGenerator rng);
+SecureVector!ubyte signature(RandomNumberGenerator rng);
 ```
 
 Creates the signature and returns it
 
 ```D
-Secure_Vector!ubyte sign_message(const byte* input, size_t length, RandomNumberGenerator rng);
-Secure_Vector!ubyte sign_message(in Vector!ubyte input, RandomNumberGenerator& rng);
+SecureVector!ubyte signMessage(const ubyte* input, size_t length, RandomNumberGenerator rng);
+SecureVector!ubyte signMessage(in Vector!ubyte input, RandomNumberGenerator rng);
 ```
 
 These functions are equivalent to calling
-`PK_Signer.update` and then
-`PK_Signer.signature`. Any data previously provided
+`PKSigner.update` and then
+`PKSigner.signature`. Any data previously provided
 using `update` will be included.
 
-Signatures are verified using class `PK_Verifier`:
+Signatures are verified using class `PKVerifier`:
 
 ```D
-this(in Public_Key pub_key, in string emsa, Signature_Format format = IEEE_1363);
+this(in PublicKey pub_key, in string emsa, Signature_Format format = IEEE_1363);
 ```
 
 Construct a new verifier for signatures assicated with public
@@ -481,34 +481,34 @@ key *pub_key*. The *emsa* and *format* should be the same as
 that used by the signer.
 
 ```D
-void update(in byte* input, size_t length);
+void update(in ubyte* input, size_t length);
 void update(in Vector!ubyte input);
-void update(byte input);
+void update(ubyte input);
 ```
 
 Add further message data that is purportedly assocated with the
 signature that will be checked.
 
 ```D
-bool check_signature(in byte* sig, size_t length);
-bool check_signature(in Vector!ubyte sig);
+bool checkSignature(in ubyte* sig, size_t length);
+bool checkSignature(in Vector!ubyte sig);
 ```
 
 Check to see if *sig* is a valid signature for the message data
 that was written in. Return true if so. This function clears the
 internal message state, so after this call you can call
-:cpp:func:`PK_Verifier::update` to start verifying another
+`PK_Verifier.update` to start verifying another
 message.
 
 
 ```D
-bool verify_message(in byte* msg, size_t msg_length, in byte* sig, size_t sig_length)
+bool verifyMessage(in ubyte* msg, size_t msg_length, in ubyte* sig, size_t sig_length)
 
-bool verify_message(in Vector!ubyte msg, in Vector!ubyte sig);
+bool verifyMessage(in Vector!ubyte msg, in Vector!ubyte sig);
 ```
 
-These are equivalent to calling `PK_Verifier.update`
-on *msg* and then calling `PK_Verifier.check_signature`
+These are equivalent to calling `PKVerifier.update`
+on *msg* and then calling `PKVerifier.checkSignature`
 on *sig*.
 
 Here is an example of DSA signature generation
@@ -522,9 +522,9 @@ Here is an example that verifies DSA signatures
 Key Agreement
 ---------------------------------
 
-You can get a hold of a `PK_Key_Agreement_Scheme` object by calling
+You can get a hold of a `PKKeyAgreementScheme` object by calling
 `get_pk_kas` with a key that is of a type that supports key
-agreement (such as a Diffie-Hellman key stored in a `DH_PrivateKey`
+agreement (such as a Diffie-Hellman key stored in a `DHPrivateKey`
 object), and the name of a key derivation function. This can be "Raw",
 meaning the output of the primitive itself is returned as the key, or
 "KDF1(hash)" or "KDF2(hash)" where "hash" is any string you happen to
@@ -537,8 +537,8 @@ How key agreement works is that you trade public values with some
 other party, and then each of you runs a computation with the other's
 value and your key (this should return the same result to both
 parties). This computation can be called by using
-`derive_key` with either a byte array/length pair, or a
-`Secure_Vector!ubyte` than holds the public value of the other
+`derive_key` with either a ubyte array/length pair, or a
+`SecureVector!ubyte` than holds the public value of the other
 party. The last argument to either call is a number that specifies how
 long a key you want.
 
@@ -553,7 +553,7 @@ symmetric algorithm.
 
 The public value that should be used can be obtained by calling
 `public_data`, which exists for any key that is associated with a
-key agreement algorithm. It returns a `Secure_Vector!ubyte`.
+key agreement algorithm. It returns a `SecureVector!ubyte`.
 
 "KDF2(SHA-256)" is by far the preferred algorithm for key derivation
 in new applications. The X9.42 algorithm may be useful in some
