@@ -13,7 +13,7 @@ network layer. Instead, it calls a user provided callback (hereafter
 other party (for instance, by writing it to a network socket), and
 whenever the application receives some data from the counterparty (for
 instance, by reading from a network socket) it passes that information
-to TLS using `TLS_Channel.received_data`. If the data
+to TLS using `TLSChannel.receivedData`. If the data
 passed in results in some change in the state, such as a handshake
 completing, or some data or an alert being received from the other
 side, then a user provided callback will be invoked. If the reader is
@@ -39,7 +39,7 @@ void dataCb(in ubyte[] data)
 ```
 
 Called whenever application data is received from the other side
-of the connection, in which case `data` and `data_len` specify
+of the connection, in which case `data` array specifies
 the data received. This array will be overwritten sometime after
 the callback returns, so again a copy should be made if need be.
 
@@ -47,11 +47,11 @@ the callback returns, so again a copy should be made if need be.
 void alertCb(Alert alert, in ubyte[] data)
 ```
 
-Called when an alert is received. Normally, data is null and
-data_len is 0, as most alerts have no associated data. However,
+Called when an alert is received. Normally, `data.ptr` is null and
+`data.length` is 0, as most alerts have no associated data. However,
 if TLS heartbeats (see [RFC 6520](http://tools.ietf.org/html/rfc6520)) were negotiated, and we
 initiated a heartbeat, then if/when the other party responds,
-`alert_cb` will be called with whatever data was included in
+`alertCb` will be called with whatever data was included in
 the heartbeat response (if any) along with a pseudo-alert value
 of `HEARTBEAT_PAYLOAD`.
 
@@ -158,7 +158,7 @@ it. Otherwise the server will prevent resumption and force the
 creation of a new session.
 
 ```D
-Vector!X509_Certificate peerCertChain();
+Vector!X509Certificate peerCertChain();
 ```
 
 Returns the certificate chain of the counterparty. When acting
@@ -332,7 +332,7 @@ TLSProtocolVersion Version() const;
 Returns the `TLSProtocolVersion` object that was negotiated
 
 ```D
-TLS_Ciphersuite ciphersuite() const;
+TLSCiphersuite ciphersuite() const;
 ```
 
 Returns the `TLSCiphersuite` that was negotiated.
@@ -348,7 +348,7 @@ the server, it includes the name the client specified in the
 server name indicator extension.
 
 ```D
-Vector!X509_Certificate peerCerts() const
+Vector!X509Certificate peerCerts() const
 ```
 
 Returns the certificate chain of the peer
