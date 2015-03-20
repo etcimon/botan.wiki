@@ -199,7 +199,7 @@ this(void delegate(in ubyte[]) output_fn,
      RandomNumberGenerator rng,
      in TLSServerInformation server_info,
      in TLSProtocolVersion offer_version,
-     string delegate(Vector!string) next_protocol,
+     Vector!string next_protocols,
      size_t reserved_io_buffer_size);
 ```
 
@@ -262,11 +262,8 @@ Implementing such a backdown strategy allows an attacker to
 downgrade your connection to the weakest protocol that both you
 and the server support.
 
-The optional `next_protocol` callback is called if the server
-indicates it supports the next protocol notification extension.
-The callback will be called with a list of protocol names that the
-server advertises, and the client can select from them or return an
-unadvertised protocol.
+Optionally, the client will advertise the `next_protocols` to
+the server using the ALPN extension.
 
 The optional `reserved_io_buffer_size` specifies how many bytes to
 pre-allocate in the I/O buffers. Use this if you want to control
@@ -287,16 +284,22 @@ this(void delegate(in ubyte[]) output_fn,
      TLSCredentialsManager creds,
      in TLSPolicy policy,
      RandomNumberGenerator rng,
-     in Vector!string protocols,
+     string delegate(in Vector!string) proto_chooser,
      bool is_datagram = false,
      bool reserved_io_buffer_size);
 ```
 
 The first 7 arguments as well as the final argument
 `reserved_io_buffer_size`, are treated similarly to the `TLSClent`. 
-The (optional) argument, `protocols`, specifies the
-protocols the server is willing to advertise it supports.  The
-argument *is_datagram* specifies if this is a TLS or DTLS server;
+
+The (optional) argument, `proto_chooser`, is a function called if the
+client sent the ALPN extension to negotiate an application
+protocol. In that case, the function should choose a protocol to use
+and return it. Alternately it can throw an exception to abort the
+exchange; the ALPN specification says that if this occurs the alert
+should be of type `NO_APPLICATION_PROTOCOL`.
+
+The argument *is_datagram* specifies if this is a TLS or DTLS server;
 unlike clients, which know what type of protocol (TLS vs DTLS) they
 are negotiating from the start via the `offer_version`, servers would
 not until they actually receive a hello without this parameter.
