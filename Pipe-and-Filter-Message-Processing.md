@@ -569,7 +569,7 @@ And remember: if you're resetting both values, reset the key *first*.
 ### Cipher Filters
 
 Getting a hold of a `Filter` implementing a cipher is very
-easy. Make sure you're including the header `lookup.h`, and
+easy. Make sure you're importing module `botan.libstate.lookup`, and
 then call `getCipher`. You will pass the return value
 directly into a `Pipe`. There are a couple different functions
 which do varying levels of initialization:
