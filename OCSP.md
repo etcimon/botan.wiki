@@ -1,44 +1,61 @@
-A client makes an OCSP request to what is termed an 'OCSP responder'.
-This responder returns a signed response attesting that the
-certificate in question has not been revoked. One common way of making
-OCSP requests is via HTTP, see [RFC 2560](https://www.ietf.org/rfc/rfc2560.txt) Appendix A for details.
+# OCSP
+
+A client sends an OCSP request to a responder. The responder returns a
+signed statement that a certificate is not revoked. HTTP is the usual
+transport ([RFC 2560](https://www.ietf.org/rfc/rfc2560.txt) Appendix A).
+Botan **never opens a socket**.
+
+## HTTP attach
+
+Install an app-owned handler once at process start:
+
+```d
+import botan.utils.http_util.http_util;
+
+alias HttpExchangeHandler = HTTPResponse delegate(in string method,
+                                                 in string url,
+                                                 in string content_type,
+                                                 const(ubyte)[] body);
+
+setHttpExchangeHandler((method, url, ct, body) {
+    // Issue exactly one request to `url`. Do not follow Location (SSRF).
+    ...
+});
+```
+
+vibe.0 registers `vibe.http.client.requestHTTP` with
+`maxRedirects = 0` from `vibe.http.client`’s module constructor (not
+from `vibe.stream.botan`, to avoid a module-ctor cycle).
+
+The older `tcp_message_handler` (hostname + raw HTTP/1.0) remains a
+fallback. Prefer `setHttpExchangeHandler`.
+
+`ocspHttpPost(url, der)` POSTs `application/ocsp-request` and never
+follows redirects.
+
+## Request / response
 
 `class OCSPRequest`:
 
-```D
+```d
 this(in X509Certificate issuer_cert, in X509Certificate subject_cert);
-```
-
-Create a new OCSP request
-
-```D
-Vector!ubyte BER_encode() const
-```
-
-Encode the current OCSP request as a binary string.
-
-```D
+Vector!ubyte BER_encode() const;
 string base64Encode() const;
 ```
 
-Encode the current OCSP request as a base64 string.
-
 `class OCSPResponse`:
 
-```D
+```d
 this(in CertificateStore trusted_roots, in Vector!ubyte response);
+CertificateStatusCode statusFor(in X509Certificate ca, in X509Certificate subject) const;
 ```
 
-Deserializes `response` sent by a responder, and checks that it
-was signed by a certificate associated with one of the CAs
-stored in `trusted_roots`.
+Path validation can staple or fetch OCSP when
+`PathValidationRestrictions` is constructed with
+`ocsp_all_intermediates = true` (`PathValidationRestrictions.ocspAllIntermediates`).
+TLS can send `status_request` when compiled with `OCSP_Staple`
+(`full` config). Credentials may implement `ocspStaple(...)` to
+supply a staple for the server certificate.
 
-```D
-bool affirmative_response_for(in X509Certificate issuer, 
-                              in X509Certificate subject) const
-```
-
-Returns true if and only if this OCSP response is not an error,
-is signed correctly, and the response indicates that `subject`
-is not currently revoked.
-
+A failed HTTP fetch is not a hard path failure unless the restriction
+requires revocation data (`require_rev = true`).

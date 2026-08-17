@@ -19,7 +19,9 @@ algorithm objects. Among these are:
 Returns a human-readable string of the name of this
 algorithm. Examples of names returned are "AES-128" and
 "HMAC(SHA-512)". You can turn names back into algorithm objects using
-the functions in `botan.libstate.lookup`.
+the functions in `botan.libstate.lookup` (`getBlockCipher`,
+`getHash`, `getAead`, `getKdf`, `getPbkdf`, …). Unique-wrap
+whatever they return.
 
 ```D
 void clear()

@@ -1,16 +1,24 @@
-A `CredentialsManager` is a way to abstract how the application
-stores credentials in a way that is usable by protocol
-implementations. Currently the main user is the [[Transport Layer Security|Transport-Layer-Security-(TLS)]]
-implementation.
+A `TLSCredentialsManager` (`botan.tls.credentials_manager`) is how
+the application supplies trust anchors, chains, and private keys to
+[[Transport Layer Security (TLS)]]. TLS 1.2 and TLS 1.3 call the **same**
+virtuals. Do not add a 1.3-only `certChain13`.
+
+`trustedCertificateAuthorities` returns `Vector!CertificateStore`
+(in-memory, flatfile PEM bundle, or `CertificateStoreSystem`). See
+[[X.509 Certificates and CRLs]].
+
+vibe.0’s `CustomTLSCredentials` implements this type.
+`useTrustedCertificateFile` loads a **bundle** (`addFromFile`), not
+only the first cert.
 
 
 ```D
-Vector!X509Certificate 
+Vector!CertificateStore
      trustedCertificateAuthorities(in string type,
                                    in string context);
 ```
 
-Return the list of trusted certificate authorities.
+Return the trust-anchor **stores** (not a flat cert list).
 
 When `type` is "tls-client", `context` will be the hostname of
 the server, or empty if the hostname is not known.

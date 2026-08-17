@@ -2,7 +2,9 @@ Encryption using a passphrase
 -----------------------------
 
 This is a set of simple routines that encrypt some data using a
-passphrase. There are defined in the header `botan.constructs.cryptobox`.
+passphrase. They live in `botan.constructs.cryptobox` (`version(CryptoBox)`,
+on `full` and `standard`). Use them for small secrets, not as a
+general file-encryption API.
 
 ```D
 string encrypt(in ubyte* input, size_t input_len,

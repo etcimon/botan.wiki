@@ -26,8 +26,19 @@ SecureVector!ubyte deriveKey(size_t key_len, in byte* secret,
    uniform random value from `secret` and `salt`. Typically `salt` is
    a label or identifier, such as a session id.
 
-You can create a `KDF` class from `botan.libstate.libstate` using
+Create a `KDF` with `getKdf` from `botan.libstate.lookup` (not
+`libstate` itself) and Unique-wrap it:
 
-```D
-KDF getKdf(in string algo_spec)
+```d
+Unique!KDF kdf = getKdf("HKDF(SHA-256)");
 ```
+
+| SCAN name | Notes |
+|---|---|
+| `HKDF(SHA-256)` | Extract-then-expand. Also `HKDF-Extract` / `HKDF-Expand` |
+| `HKDF-Expand-Label` | TLS 1.3 (`tls13 HkdfExpandLabel` in `botan.tls.tls13.cipher_state`) |
+| `KDF2(SHA-256)` | IEEE 1363; still the usual choice for DH/ECDH |
+| `SP800-108-*` / `SP800-56A` / `SP800-56C` | NIST KDFs (`full`) |
+| `TLS-12-PRF` / `TLS-10-PRF` | Compiled for the TLS stack |
+
+`version(HKDF)` is on both `full` and `standard`.

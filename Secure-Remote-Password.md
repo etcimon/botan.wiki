@@ -1,6 +1,8 @@
-The library contains an implementation of the [SRP-6a
-password based key exchange protocol](http://en.wikipedia.org/wiki/Secure_Remote_Password_protocol)
- in `botan.constructs.srp6`.
+The library contains an implementation of
+[SRP-6a](http://en.wikipedia.org/wiki/Secure_Remote_Password_protocol)
+in `botan.constructs.srp6` (`version(SRP6)`, `full` only). Default
+TLS policy does **not** offer SRP ciphersuites. SPAKE2+ (`version(SPAKE2P)`)
+is the newer PAKE if you are choosing today.
 
 A SRP client provides what is called a SRP *verifier* to the server.
 This verifier is based on a password, but the password cannot be

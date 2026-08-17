@@ -1,27 +1,34 @@
-A major concern with mixing modern multiuser OSes and cryptographic
-code is that at any time the code (including secret keys) could be
-swapped to disk, where it can later be read by an attacker, or left
-floating around in memory for later retrieval.
+# Memory containers
 
-For this reason the library uses a `Vector` with a custom
-allocator that will zero memory before deallocation, named via typedef
-as `SecureVector`. Because it is simply a STL vector with a custom
-allocator, it has an identical API to the `Vector` you know and
-love.
+This D port does **not** use the C++ STL. Containers and ownership
+come from [memutils](https://github.com/etcimon/memutils).
 
-Some operating systems offer the ability to lock memory into RAM,
-preventing swapping from occurring. Typically this operation is
-restricted to privileged users (root or admin), however some OSes
-including Linux and FreeBSD allow normal users to lock a small amount
-of memory. On these systems, allocations first attempt to allocate out
-of this small locked pool, and then if that fails will fall back to
-normal heap allocations.
+| Type | Role |
+|---|---|
+| `Vector!T` | Growable array (ThreadMem allocator by default) |
+| `SecureVector!T` | Same, but the backing store is wiped on free (`SecureMem`) |
+| `Unique!T` | Unique owner of a class (or `T*` with a custom allocator). Destructor frees |
+| `RefCounted!T` | Shared owner used for `X509Certificate`, some ASN.1 objects |
 
-The `SecureVector` template is only meant for primitive data types
-(bytes or ints): if you want a container of higher level Botan
-objects, you can just use a `Vector`, since these objects know
-how to clear themselves when they are destroyed. You cannot, however,
-have a `Vector` (or any other container) of `Pipe` objects or
-filters, because these types have pointers to other filters, and
-implementing copy constructors for these types would be both hard and
-quite expensive (vectors of pointers to such objects is fine, though).
+```d
+Unique!AutoSeededRNG rng = new AutoSeededRNG;
+SecureVector!ubyte key = rng.randomVec(32);
+Vector!ubyte wire;
+```
+
+`SecureVector` is for primitive bytes/ints. Higher-level Botan
+objects already wipe themselves; put those in `Vector` or `Unique`.
+Do not put `Pipe` / filters by value in a `Vector` (they hold
+pointers to other filters); store `Unique!Filter` or pointers.
+
+On Linux/FreeBSD a small mlock pool is tried first for `SecureMem`,
+then the heap. Windows uses `VirtualLock` when the process is
+allowed to.
+
+Tests built with memutils’ debugger (`HasDebugAllocations`) snapshot
+live bytes. `checkMemutilsRepeat` fails a unittest if a `new` of a
+class is not Unique-wrapped (lockless growth). Always Unique-wrap
+`new TLSClient`, `new AES128`, `getAead(...)`, `loadKey(...)`, etc.
+
+See `architecture/libstate-factory.md` for how the factory hands
+back algorithm objects.

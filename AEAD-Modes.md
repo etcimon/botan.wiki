@@ -10,8 +10,14 @@ The AEAD interface can be used directly, or as part of the filter system
 using `AEADFilter` (a subclass of `KeyedFilter` which
 will be returned by `getCipher` if the named cipher is an AEAD mode).
 
-AEAD modes currently available include GCM, OCB, and EAX. All three use a
-128-bit block cipher such as AES.
+Compiled AEAD modes (`full`): GCM, GCM-SIV, EAX, OCB, SIV, CCM,
+ChaCha20-Poly1305, Ascon-AEAD128. GCM / EAX / OCB / CCM / SIV wrap a
+128-bit block cipher (AES, …). ChaCha20-Poly1305 and Ascon are
+standalone. Get one with `getAead("AES-128/GCM", ENCRYPTION)` from
+`botan.modes.aead.aead` and Unique-wrap it.
+
+TLS 1.3 record protection uses `TLS13CipherState` on top of this
+interface (`AES-128/GCM` by default).
 
 From `interface AEADMode`, we have:
 

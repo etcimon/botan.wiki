@@ -1,849 +1,229 @@
-Botan supports both client and server implementations of the SSL/TLS
-protocols, including SSL v3, TLS v1.0, TLS v1.1, and TLS v1.2 (the
-insecure and obsolete SSL v2 protocol is not supported, beyond
-processing SSL v2 client hellos which some clients still send for
-backwards compatibility with ancient servers). There is also support
-for DTLS (v1.0 and v1.2), a variant of TLS adapted for operation on
-datagram transports such as UDP and SCTP. DTLS support should be
-considered as beta quality and further testing is invited.
+# Transport Layer Security (TLS)
 
-The TLS implementation does not know anything about sockets or the
-network layer. Instead, it calls a user provided callback (hereafter
-`output_fn`) whenever it has data that it would want to send to the
-other party (for instance, by writing it to a network socket), and
-whenever the application receives some data from the counterparty (for
-instance, by reading from a network socket) it passes that information
-to TLS using `TLSChannel.receivedData`. If the data
-passed in results in some change in the state, such as a handshake
-completing, or some data or an alert being received from the other
-side, then a user provided callback will be invoked. If the reader is
-familiar with OpenSSL's BIO layer, it might be analogous to saying the
-only way of interacting with Botan's TLS is via a `BIO_mem` I/O
-abstraction. This makes the library completely agnostic to how you
-write your network layer, be it blocking sockets, libevent, a
-message queue, etc.
+Botan implements TLS **clients and servers** with no sockets of its own.
+You feed ciphertext in with `receivedData` and write ciphertext out
+through a `void delegate(in ubyte[])` callback. That is the entire
+network contract. vibe.0’s `BotanTLSStream` is one such adapter.
 
-The callbacks that TLS calls have the signatures
+## Versions
 
-```D
-void outputFn(in ubyte[] data)
+| Version | Status |
+|---|---|
+| TLS 1.0 / 1.1 / 1.2 | Implemented. Default offer is **1.2** |
+| TLS 1.3 | Implemented behind `version(TLS_13)` (`full` config). Not implied by `version(TLS)` |
+| DTLS 1.0 / 1.2 | Implemented. Consider it less exercised than TLS |
+| SSL 3 | Not offered. `SSL_V3` is gone from `TLSProtocolVersion` |
+
+```d
+TLSProtocolVersion.latestTlsVersion();  // always TLS 1.2
+TLSProtocolVersion.latestDtlsVersion(); // DTLS 1.2
 ```
 
-TLS requests that all bytes of `data` be queued up to send to the
-counterparty. After this function returns, *data* will be
-overwritten, so a copy of the input must be made if the callback
-cannot send the data immediately.
+`latestTlsVersion()` **stays 1.2** even when TLS 1.3 is compiled. To
+negotiate 1.3 you must:
 
-```D
-void dataCb(in ubyte[] data)
+1. Compile with `version(TLS_13)` (the `full` configuration does).
+2. Pass `TLSProtocolVersion(TLSProtocolVersion.TLS_V13)` as
+   `offer_version` on the client.
+3. Use a `TLSPolicy` whose `acceptableProtocolVersion` returns true
+   for TLS 1.3. The **default policy rejects 1.3**.
+
+vibe.0: `createTLSContext(..., TLSVersion.tls1_3)` offers 1.3;
+`any` / `tls1_2` offer 1.2.
+
+TLS 1.3 record protection, hello extensions, in-process handshake and
+RFC 8448 vectors are in `botan.tls.tls13.*`. Default suite is
+`TLS_AES_128_GCM_SHA256` (0x1301) with X25519. Optional
+`version(TLS_13_PQC)` adds X25519MLKEM768 and other hybrids; default
+policy does not advertise them (`offerTls13PqcHybrid()` is false).
+
+## Delegates (frozen)
+
+These signatures are the TLS API. They do not change for 1.3.
+
+```d
+alias DataWriter           = void delegate(in ubyte[]);
+alias OnClearData          = void delegate(in ubyte[]);
+alias OnAlert              = void delegate(in TLSAlert, in ubyte[]);
+alias OnHandshakeComplete  = bool delegate(in TLSSession);
+alias NextProtocolHandler  = string delegate(in Vector!string);
 ```
 
-Called whenever application data is received from the other side
-of the connection, in which case `data` array specifies
-the data received. This array will be overwritten sometime after
-the callback returns, so again a copy should be made if need be.
+| Callback | When |
+|---|---|
+| `DataWriter` | Library has ciphertext to put on the wire. Copy if you cannot send immediately — the buffer is reused |
+| `OnClearData` | Application plaintext arrived |
+| `OnAlert` | A TLS alert (or, if heartbeats were negotiated, a heartbeat payload with a pseudo-alert) |
+| `OnHandshakeComplete` | A handshake (initial or renegotiation) finished. Return `false` to skip session cache. Throw to abort |
+| `NextProtocolHandler` | Server ALPN: pick one protocol or throw `NO_APPLICATION_PROTOCOL` |
 
-```D
-void alertCb(Alert alert, in ubyte[] data)
+OCSP/CRL HTTP is **not** a TLS constructor argument. Install it once:
+
+```d
+import botan.utils.http_util.http_util;
+setHttpExchangeHandler((method, url, ct, body) {
+    // one request, no redirect follow (SSRF)
+    ...
+});
 ```
 
-Called when an alert is received. Normally, `data.ptr` is null and
-`data.length` is 0, as most alerts have no associated data. However,
-if TLS heartbeats (see [RFC 6520](http://tools.ietf.org/html/rfc6520)) were negotiated, and we
-initiated a heartbeat, then if/when the other party responds,
-`alertCb` will be called with whatever data was included in
-the heartbeat response (if any) along with a pseudo-alert value
-of `HEARTBEAT_PAYLOAD`.
+vibe.0 wires `vibe.http.client.requestHTTP` with `maxRedirects = 0`
+from `vibe.http.client`’s `shared static this`.
 
-```D
-bool handshake_cb(in TLSSession session);
-```
+## TLSChannel
 
-Called whenever a negotiation completes. This can happen more
-than once on any connection. The *session* parameter provides
-information about the session which was established.
+`TLSClient` and `TLSServer` share `TLSChannel`:
 
-If this function returns false, the session will not be cached
-for later resumption.
-
-If this function wishes to cancel the handshake, it can throw an
-exception which will send a close message to the counterparty and
-reset the connection state.
-
-TLS Channels
-----------------------------------------
-
-TLS servers and clients share an interface called `TLSChannel`. A
-TLS channel (either client or server object) has these methods
-available
-
-```D
-size_t receivedData(in byte* buf, size_t buf_size);
-```
-
-This function is used to provide data sent by the counterparty
-(eg data that you read off the socket layer). Depending on the
-current protocol state and the amount of data provided this may
-result in one or more callback functions that were provided to
-the constructor being called.
-
-The return value of `receivedData` specifies how many more
-bytes of input are needed to make any progress, unless the end of
-the data fell exactly on a message boundary, in which case it
-will return 0 instead.
-
-```D
-void send(in byte* buf, size_t buf_size);
-```
-
-If the connection has completed the initial handshake process,
-the data provided is sent to the counterparty as TLS
-traffic. Otherwise, an exception is thrown.
-
-```D
+```d
+size_t receivedData(in ubyte[] buf);          // ciphertext in
+void send(in ubyte[] buf);                    // plaintext out (after handshake)
 void close();
-```
-
-A close notification is sent to the counterparty, and the
-internal state is cleared.
-
-```D
-void sendAlert(in Alert alert);
-```
-
-Some other alert is sent to the counterparty. If the alert is
-fatal, the internal state is cleared.
-
-```D
+void sendAlert(in TLSAlert alert);
 bool isActive();
-```
-
-Returns true if and only if a handshake has been completed on
-this connection and the connection has not been subsequently
-closed.
-
-```D
 bool isClosed();
-```
-
-Returns true if and only if either a close notification or a
-fatal alert message have been either sent or received.
-
-```D
-bool timeoutCheck();
-```
-
-This function does nothing unless the channel represents a DTLS
-connection and a handshake is actively in progress. In this case
-it will check the current timeout state and potentially initiate
-retransmission of handshake packets. Returns true if a timeout
-condition occurred.
-
-```D
-void renegotiate(bool force_full_renegotiation = false);
-```
-
-Initiates a renegotiation. The counterparty is allowed by the
-protocol to ignore this request. If a successful renegotiation
-occurs, the `handshake_cb` callback will be called again.
-
-If `force_full_renegotiation` is false, then the client will
-attempt to simply renew the current session - this will refresh
-the symmetric keys but will not change the session master
-secret. Otherwise it will initiate a completely new session.
-
-For a server, if `force_full_renegotiation` is false, then a
-session resumption will be allowed if the client attempts
-it. Otherwise the server will prevent resumption and force the
-creation of a new session.
-
-```D
+bool timeoutCheck();                          // DTLS retransmit
+void renegotiate(bool force_full = false);    // TLS 1.2; 1.3 uses KeyUpdate
 Vector!X509Certificate peerCertChain();
+SymmetricKey keyMaterialExport(in string label, in string context, size_t length);
 ```
 
-Returns the certificate chain of the counterparty. When acting
-as a client, this value will be non-empty unless the client's
-policy allowed anonymous connections and the server then chose
-an anonymous ciphersuite. Acting as a server, this value will
-ordinarily be empty, unless the server requested a certificate
-and the client responded with one.
+`receivedData` returns how many more bytes are needed, or 0 on a
+message boundary.
 
-```D
-SymmetricKey keyMaterialExport(in string label,
-                               in string context,
-                               size_t length);
-```
+## TLSClient
 
-Returns an exported key of `length` bytes derived from `label`,
-`context`, and the session's master secret and client and server
-random values. This key will be unique to this connection, and
-as long as the session master secret remains secure an attacker
-should not be able to guess the key.
-
-Per [RFC 5705](https://tools.ietf.org/html/rfc5705), `label` should begin with "EXPERIMENTAL" unless
-the label has been standardized in an RFC.
-
-TLS Clients
-----------------------------------------
-
-`class TLSClient` contains the following methods:
-
-```D
-this(void delegate(in ubyte[]) output_fn,
-     void delegate(in ubyte[]) data_cb,
-     TLSAlert delegate(in ubyte[]) alert_cb,
-     bool delegate(in TLS_Session) handshake_cb,
+```d
+this(void delegate(in ubyte[]) socket_output_fn,
+     void delegate(in ubyte[]) proc_cb,
+     void delegate(in TLSAlert, in ubyte[]) alert_cb,
+     bool delegate(in TLSSession) handshake_cb,
      TLSSessionManager session_manager,
-     TLSCredentialsManager credendials_manager, 
-     TLSPolicy policy,
-     RandomNumberGenerator rng,
-     in TLSServerInformation server_info,
-     in TLSProtocolVersion offer_version,
-     Vector!string next_protocols,
-     size_t reserved_io_buffer_size);
-```
-
-Initialize a new TLS client. The constructor will immediately
-initiate a new session.
-
-The `output_fn` callback will be called with output that
-should be sent to the counterparty. For instance this will be
-called immediately from the constructor after the client hello
-message is constructed. An implementation of *output_fn* is
-allowed to defer the write (for instance if writing when the
-callback occurs would block), but should eventually write the data
-to the counterparty *in order*.
-
-The `data_cb` will be called with data sent by the counterparty
-after it has been processed. The byte array and size_t represent
-the plaintext value and size.
-
-The `alert_cb` will be called when a protocol alert is received,
-commonly with a close alert during connection teardown.
-
-The `handshake_cb` function is called when a handshake
-(either initial or renegotiation) is completed. The return value of
-the callback specifies if the session should be cached for later
-resumption. If the function for some reason desires to prevent the
-connection from completing, it should throw an exception
-(preferably a TLSException, which can provide more specific alert
-information to the counterparty). The class `TLSSession`
-provides information about the session that was just established.
-
-The `session_manager` is an interface for storing TLS sessions,
-which allows for session resumption upon reconnecting to a server.
-In the absence of a need for persistent sessions, use
-class `TLSSessionManagerInMemory` which caches
-connections for the lifetime of a single process. See
-[TLS Session Managers](#session_managers) for more about session managers.
-
-The `credentials_manager` is an interface that will be called to
-retrieve any certificates, secret keys, pre-shared keys, or SRP
-intformation; see [[Credentials Manager|Credentials-Manager]] for more information.
-
-Use `server_info` to specify the DNS name of the server you are
-attempting to connect to, if you know it. This helps the server
-select what certificate to use and helps the client validate the
-connection.
-
-Use `offer_version` to control the version of TLS you wish the
-client to offer. Normally, you'll want to offer the most recent
-version of (D)TLS that is available, however some broken servers are
-intolerant of certain versions being offered, and for classes of
-applications that have to deal with such servers (typically web
-browsers) it may be necessary to implement a version backdown
-strategy if the initial attempt fails.
-
-Setting `offer_version` is also used to offer DTLS instead of TLS;
-use `TLSProtocolVersion.latestDtlsVersion`.
-
-:warning:
-Implementing such a backdown strategy allows an attacker to
-downgrade your connection to the weakest protocol that both you
-and the server support.
-
-Optionally, the client will advertise the `next_protocols` to
-the server using the ALPN extension.
-
-The optional `reserved_io_buffer_size` specifies how many bytes to
-pre-allocate in the I/O buffers. Use this if you want to control
-how much memory the channel uses initially (the buffers will be
-resized as needed to process inputs). Otherwise some reasonable
-default is used.
-
-TLS Servers
-----------------------------------------
-
-`class TLSServer` contains the following methods:
-
-```D
-this(void delegate(in ubyte[]) output_fn,
-     void delegate(in ubyte[]) data_cb,
-     TLSAlert delegate(in ubyte[]) alert_cb,
-     TLSSession_Manager session_manager,
      TLSCredentialsManager creds,
      in TLSPolicy policy,
      RandomNumberGenerator rng,
-     string delegate(in Vector!string) proto_chooser,
-     bool is_datagram = false,
-     bool reserved_io_buffer_size);
+     in TLSServerInformation server_info = TLSServerInformation(),
+     in TLSProtocolVersion offer_version = TLSProtocolVersion.latestTlsVersion(),
+     Vector!string next_protocols = Vector!string(),
+     size_t reserved_io_buffer_size = 16*1024);
 ```
 
-The first 7 arguments as well as the final argument
-`reserved_io_buffer_size`, are treated similarly to the `TLSClent`. 
+The constructor immediately builds a ClientHello and calls
+`socket_output_fn`. `server_info` is the SNI / hostname used for
+certificate checks. `offer_version` is 1.2 by default; pass `TLS_V13`
+to offer 1.3.
 
-The (optional) argument, `proto_chooser`, is a function called if the
-client sent the ALPN extension to negotiate an application
-protocol. In that case, the function should choose a protocol to use
-and return it. Alternately it can throw an exception to abort the
-exchange; the ALPN specification says that if this occurs the alert
-should be of type `NO_APPLICATION_PROTOCOL`.
+## TLSServer
 
-The argument *is_datagram* specifies if this is a TLS or DTLS server;
-unlike clients, which know what type of protocol (TLS vs DTLS) they
-are negotiating from the start via the `offer_version`, servers would
-not until they actually receive a hello without this parameter.
-
-```D
-string nextProtocol() const;
-```
-
-If a handshake has completed, and if the client indicated a next
-protocol (ie, the protocol that it intends to run over this TLS
-connection) this return value will specify it. The next-protocol
-extension is somewhat unusual in that it applies to the connection
-rather than the session. The next protocol can not change during a
-renegotiation, but might change across different connections using
-that session.
-
-TLS Sessions
-----------------------------------------
-
-TLS allows clients and servers to support *session resumption*, where
-the end point retains some information about an established session
-and then reuse that information to bootstrap a new session in way that
-is much cheaper computationally than a full handshake.
-
-Every time your handshake callback is called, a new session has been
-established, and a `TLSSession` class is included that provides
-information about that session:
-
-```D
-TLSProtocolVersion Version() const;
-```
-
-Returns the `TLSProtocolVersion` object that was negotiated
-
-```D
-TLSCiphersuite ciphersuite() const;
-```
-
-Returns the `TLSCiphersuite` that was negotiated.
-
-```D
-TLSServerInformation serverInfo() const;
-```
-
-Returns information that identifies the server side of the
-connection.  This is useful for the client in that it
-identifies what was originally passed to the constructor. For
-the server, it includes the name the client specified in the
-server name indicator extension.
-
-```D
-Vector!X509Certificate peerCerts() const
-```
-
-Returns the certificate chain of the peer
-
-```D
-string srpIdentifier() const
-```
-
-If an SRP ciphersuite was used, then this is the identifier
-that was used for authentication.
-
-```D
-bool secureNenegotiation() const
-```
-
-Returns `true` if the connection was negotiated with the
-correct extensions to prevent the renegotiation attack.
-
-There are also functions for serialization and deserializing sessions:
-
-from `class TLS_Session`:
-
-```D
-Vector!ubyte encrypt(in SymmetricKey key, RandomNumberGenerator rng);
-```
-
-Encrypts a session using a symmetric key *key* and returns a raw
-binary value that can later be passed to `decrypt`. The key
-may be of any length.
-
-Currently the implementation uses AES-256 in CBC mode with a
-SHA-256 HMAC. The keys for these are derived from *key* using
-KDF2(SHA-256).
-
-```D
-static TLSSession decrypt(in ubyte* ciphertext, size_t length, in SymmetricKey key);
-```
-
-Decrypts a session that was encrypted previously with
-`encrypt` and `key`, or throws an exception if decryption
-fails.
-
-```D
-Secure_Vector!ubyte DER_encode() const;
-```
-
-Returns a serialized version of the session.
-
-:warning:
-The return value contains the master secret for
-the session, and an attacker who recovers it could
-recover plaintext of previous sessions or
-impersonate one side to the other.
-
-<a name="session_managers"></a>TLS Session Managers
-----------------------------------------
-
-You may want sessions stored in a specific format or storage type. To
-do so, implement the `TLS_Session_Manager` interface and pass your
-implementation to the `TLS_Client` or `TLS_Server` constructor.
-
-`class TLSSessionMananger` contains the following methods:
-
-```D
-void save(in TLSSession session);
-```
-
-Save a new *session*. It is possible that this sessions session
-ID will replicate a session ID already stored, in which case the
-new session information should overwrite the previous information.
-
-```D
-void removeEntry(in Vector!ubyte session_id)
-```
-
-Remove the session identified by `session_id`. Future attempts
-at resumption should fail for this session.
-
-```D
-bool loadFromSessionId(in Vector!ubyte session_id, TLSSession session);
-```
-
-Attempt to resume a session identified by *session_id*. If
-located, `session` is set to the session data previously passed
-to `save`, and *true* is returned. Otherwise `session` is not
-modified and *false* is returned.
-
-```D
-bool loadFromServerInfo(in TLSServerInformation server, TLSSession session);
-```
-
-Attempt to resume a session with a known server.
-
-```D
-Duration sessionLifetime() const
-```
-
-Returns the expected maximum lifetime of a session when using
-this session manager. Will return 0 if the lifetime is unknown
-or has no explicit expiration policy.
-
-### In Memory Session Manager
-
-The `TLSSessionManagerInMemory` implementation saves sessions
-in memory, with an upper bound on the maximum number of sessions and
-the lifetime of a session.
-
-It is safe to share a single object across many threads as it uses a
-lock internally.
-
-from `class TLSSessionManagersInMemory`:
-
-```D
-this(RandomNumberGenerator rng,
-     size_t max_sessions = 1000,
-     Duration session_lifetime = 7200);
-```
-
-Limits the maximum number of saved sessions to `max_sessions`, and
-expires all sessions older than `session_lifetime`.
-
-### Noop Session Mananger
-
-The `TLSSessionManagerNoop` implementation does not save
-sessions at all, and thus session resumption always fails. Its
-constructor has no arguments.
-
-### SQLite3 Session Manager
-
-This session manager is only available if support for SQLite3 was
-enabled at build time. If the macro
-`BOTAN_HAS_TLS_SQLITE3_SESSION_MANAGER` is defined, then
-`botan.tls.session_manager_sqlite` contains
-`TLSSessionManagerSQLite` which stores sessions persistently to
-a sqlite3 database. The session data is encrypted using a passphrase,
-and stored in two tables, named `tls_sessions` (which holds the
-actual session information) and `tls_sessions_metadata` (which holds
-the PBKDF information).
-
-:warning:
-The hostnames associated with the saved sessions are
-stored in the database in plaintext. This may be a
-serious privacy risk in some applications.
-
-from `class TLSSessionManagerSQLite`:
-
-```D
-this(in string passphrase,
+```d
+this(void delegate(in ubyte[]) output_fn,
+     void delegate(in ubyte[]) data_cb,
+     void delegate(in TLSAlert, in ubyte[]) alert_cb,
+     bool delegate(in TLSSession) handshake_cb,
+     TLSSessionManager session_manager,
+     TLSCredentialsManager creds,
+     TLSPolicy policy,
      RandomNumberGenerator rng,
-     in string db_filename,
-     size_t max_sessions = 1000,
-     Duration session_lifetime = 7200);
+     string delegate(in Vector!string) next_proto = null,
+     SNIHandler sni_handler = null,
+     bool is_datagram = false,
+     size_t io_buf_sz = 16*1024);
 ```
 
-Uses the sqlite3 database named by *db_filename*.
+`is_datagram` selects DTLS. `sni_handler` can swap session manager /
+creds / policy per name. `nextProtocol()` returns the ALPN result
+after the handshake.
 
-TLS Policies
-----------------------------------------
+## Sessions
 
-`TLSPolicy` is how an application can control details of what will
-be negotiated during a handshake.
+`TLSSession` describes a completed handshake: `Version()`,
+`ciphersuite()`, `serverInfo()`, `peerCerts()`, `srpIdentifier()`,
+`secureRenegotiation()`.
 
-from `class TLSPolicy`:
+Serialize with `encrypt(key, rng)` / `decrypt(...)` (AES-256-CBC +
+HMAC-SHA-256 today) or `DER_encode()` (contains the master secret —
+treat as secret).
 
-```D
-Vector!string allowedCiphers() const;
+### Session managers
+
+* `TLSSessionManagerInMemory(rng, max_sessions = 1000, lifetime = 2.hours)`
+* `TLSSessionManagerNoop` — never resumes
+* `TLSSessionManagerSQLite` when compiled (`passphrase`, `rng`, `db_filename`). Hostnames are stored in plaintext.
+
+Implement `TLSSessionManager` (`save`, `removeEntry`,
+`loadFromSessionId`, `loadFromServerInfo`, `sessionLifetime`) for a
+custom store.
+
+## Policy
+
+Override `TLSPolicy` methods. Defaults that matter:
+
+| Hook | Default |
+|---|---|
+| `allowedCiphers` | AES-128/GCM, AES-256/GCM, ChaCha20Poly1305, then CCM / CBC. RC4, 3DES, SEED commented out |
+| `allowedMacs` | AEAD, SHA-384, SHA-256 (SHA-1/MD5 off) |
+| `allowedKeyExchangeMethods` | ECDH, ECDSA, ECDHE_RSA, ECDHE_ECDSA. Static RSA and FFDH off |
+| `allowedSignatureMethods` | ECDSA then RSA |
+| `allowedSignatureSchemes` | TLS 1.3 IANA names (`ecdsa_secp256r1_sha256`, `rsa_pss_rsae_sha256`, …, `ed25519` when compiled) |
+| `allowedEccCurves` | x25519, brainpool 256/384/512, secp256/384/521r1, secp256k1 |
+| `acceptableProtocolVersion` | TLS 1.0–1.2 and DTLS 1.2. **Rejects TLS 1.3** |
+| `allowServerInitiatedRenegotiation` | true |
+| `allowInsecureRenegotiation` | false |
+| `minimumDhGroupSize` | 1024 (raise this in production) |
+| `dhGroup` | `modp/ietf/2048` |
+| `negotiateHeartbeatSupport` | false |
+| `offerTls13PqcHybrid` | false |
+
+A policy that accepts 1.3:
+
+```d
+class Offer13Policy : TLSPolicy
+{
+    override bool acceptableProtocolVersion(TLSProtocolVersion v) const
+    {
+        return !v.isDatagramProtocol() &&
+            (v == TLSProtocolVersion(TLSProtocolVersion.TLS_V12) ||
+             v == TLSProtocolVersion(TLSProtocolVersion.TLS_V13));
+    }
+}
 ```
 
-Returns the list of ciphers we are willing to negotiate, in order
-of preference.
+## Credentials
 
-Default: "AES-256/GCM", "AES-128/GCM",
-"AES-256/CCM", "AES-128/CCM", "AES-256/CCM-8", "AES-128/CCM-8",
-"AES-256", "AES-128"
+See [[Credentials Manager]]. TLS 1.2 and 1.3 both call
+`trustedCertificateAuthorities`, `verifyCertificateChain`,
+`certChain`, `privateKeyFor`. 1.3 signature schemes are mapped to
+existing `algoName` tokens (`"RSA"`, `"ECDSA"`, `"Ed25519"`) before
+`certChain`.
 
-Also allowed: "Camellia-256/GCM", "Camellia-128/GCM",
-"Camellia-256", "Camellia-128", "SEED", "3DES", "RC4"
+Trust anchors: `CertificateStoreInMemory`,
+`CertificateStoreFlatfile` (one PEM bundle),
+`CertificateStoreSystem` (Windows `Root`+`CA`, POSIX well-known
+bundle paths). See [[X.509 Certificates and CRLs]].
 
-:warning:
-RC4 will never be negotiated in DTLS due to protocol limitations
+## Ciphersuites and alerts
 
-```D
-Vector!string allowedMacs() const;
+`TLSCiphersuite`: `ciphersuiteCode()`, `toString()`, `kexAlgo()`,
+`sigAlgo()`, `cipherAlgo()`, `macAlgo()`.
+
+`TLSAlert`: `isValid()`, `isFatal()`, `type()`, `typeString()`.
+
+`TLSProtocolVersion.VersionCode`: `TLS_V10`, `TLS_V11`, `TLS_V12`,
+`TLS_V13`, `DTLS_V10`, `DTLS_V12`.
+
+## Blocking helper
+
+`TLSBlockingChannel` in `botan.tls.blocking` wraps the same four
+delegates plus a `DataReader` (`ubyte[] delegate(ubyte[])`) for
+apps that want a read/write loop. vibe.0’s `BotanTLSStream` uses this.
+
+## Unique
+
+```d
+Unique!TLSSessionManagerInMemory sessions = new TLSSessionManagerInMemory(*rng);
+Unique!TLSClient client = new TLSClient(write, onData, onAlert, onHs,
+    *sessions, creds, policy, *rng);
 ```
 
-Returns the list of algorithms we are willing to use for
-message authentication, in order of preference.
-
-Default: "AEAD", "SHA-384", "SHA-256", "SHA-1"
-
-Also allowed: "MD5"
-
-```D
-Vector!string allowedKeyExchangeMethods() const;
-```
-
-Returns the list of key exchange methods we are willing to use,
-in order of preference.
-
-Default: "ECDH", "DH", "RSA"
-
-Also allowed: "SRP_SHA", "ECDHE_PSK", "DHE_PSK", "PSK"
-
-```D
-Vector!string allowedSignatureHashes() const;
-```
-
-Returns the list of algorithms we are willing to use for
-public key signatures, in order of preference.
-
-Default: "SHA-512", "SHA-384", "SHA-256", "SHA-224"
-
-Also allowed (although **not recommended**): "MD5", "SHA-1"
-
-:warning:
-
-This is only used with TLS v1.2. In earlier versions of the
-protocol, signatures are fixed to using only SHA-1 (for
-DSA/ECDSA) or a MD5/SHA-1 pair (for RSA).
-
-```D
-Vector!string allowedSignatureMethods() const;
-```
-Default: "ECDSA", "RSA", "DSA"
-
-Also allowed: "" (meaning anonymous)
-
-```D
-Vector!string allowedEccCurves() const;
-```
-
-Return a list of ECC curves we are willing to use, in order of preference.
-
-Default: "brainpool512r1", "brainpool384r1", "brainpool256r1",
-"secp521r1", "secp384r1", "secp256r1",
-"secp256k1"
-
-Also allowed: "secp224r1", "secp224k1", "secp192r1", "secp192k1",
-"secp160r2", "secp160r1", "secp160k1"
-
-```D
-Vector!ubyte compression() const;
-```
-
-Return the list of compression methods we are willing to use, in order of
-preference. Default is null compression only.
-
-:warning:
-
-TLS compression is not currently supported.
-
-```D
-bool acceptableProtocolVersion(TLSProtocolVersion version);
-```
-
-Return true if this version of the protocol is one that we are
-willing to negotiate.
-
-Default: Accepts TLS v1.0 or higher, or DTLS v1.2 Note that SSLv3
-is rejected by default.
-
-```D
-bool serverUsesOwnCiphersuitePreferences() const;
-```
-
-If this returns true, a server will pick the cipher it prefers the
-most out of the client's list. Otherwise, it will negotiate the
-first cipher in the client's ciphersuite list that it supports.
-
-```D
-bool negotiateHeartbeatSupport() const;
-```
-
-If this function returns true, clients will offer the heartbeat
-support extension, and servers will respond to clients offering
-the extension. Otherwise, clients will not offer heartbeat
-support and servers will ignore clients offering heartbeat
-support.
-
-If this returns true, callers should expect to handle heartbeat
-data in their `alert_cb`.
-
-Default: false
-
-```D
-bool allowServerInitiatedRenegotiation() const;
-```
-
-If this function returns true, a client will accept a
-server-initiated renegotiation attempt. Otherwise it will send
-the server a non-fatal `no_renegotiation` alert.
-
-Default: true
-
-```D
-bool allowInsecureRenegotiation() const;
-```
-
-If this function returns true, we will allow renegotiation attempts
-even if the counterparty does not support the RFC 5746 extensions.
-
-:warning: Returning true here could expose you to attacks
-
-Default: false
-
-```D
-DLGroup dhGroup() const;
-```
-
-For ephemeral Diffie-Hellman key exchange, the server sends a
-group parameter. Return the group parameter a server should
-use.
-
-Default: 2048 bit IETF IPsec group ("modp/ietf/2048")
-
-```D
-size_t minimumDhGroupSize() const;
-```
-
-Return the minimum size in bits for a Diffie-Hellman group that a
-client will accept. Due to the design of the protocol the client
-has only two options - accept the group, or reject it with a
-fatal alert then attempt to reconnect after disabling ephemeral
-Diffie-Hellman.
-
-Default: 1024 bits
-
-```D
-bool hideUnknownUsers() const;
-```
-
-The SRP and PSK suites work using an identifier along with a
-shared secret. If this function returns true, when an identifier
-that the server does not recognize is provided by a client, a
-random shared secret will be generated in such a way that a
-client should not be able to tell the difference between the
-identifier not being known and the secret being wrong.  This can
-help protect against some username probing attacks.  If it
-returns false, the server will instead send an
-`unknown_psk_identity` alert when an unknown identifier is
-used.
-
-Default: false
-
-```D
-Duration sessionTicketLifetime() const
-```
-
-Return the lifetime of session tickets. Each session includes the
-start time. Sessions resumptions using tickets older than
-`sessionTicketLifetime` duration will fail, forcing a full
-renegotiation.
-
-Default: 86400 seconds (1 day)
-
-TLS Ciphersuites
-----------------------------------------
-
-from `class TLSCiphersuite`:
-
-```D
-ushort ciphersuiteCode() const;
-```
-
-Return the numerical code for this ciphersuite
-
-```D
-string toString() const;
-```
-
-Return the ful name of ciphersuite (for example
-"RSA_WITH_RC4_128_SHA" or "ECDHE_RSA_WITH_AES_128_GCM_SHA256")
-
-```D
-string kexAlgo() const;
-```
-
-Return the key exchange algorithm of this ciphersuite
-
-```D
-string sigAlgo() const;
-```
-
-Return the signature algorithm of this ciphersuite
-
-```D
-string cipherAlgo() const;
-```
-
-Return the cipher algorithm of this ciphersuite
-
-```D
-string macAlgo() const
-```
-
-Return the authentication algorithm of this ciphersuite
-
-TLS Alerts
-----------------------------------------
-
-A `TLSAlert` is passed to every invocation of a channel's *alert_cb*.
-
-from `class TLSAlert`
-
-```D
-bool isValid() const;
-```
-
-Return true if this alert is not a null alert
-
-```D
-bool isFatal() const;
-```
-
-Return true if this alert is fatal. A fatal alert causes the
-connection to be immediately disconnected. Otherwise, the alert
-is a warning and the connection remains valid.
-
-```D
-Type type() const;
-```
-
-Returns the type of the alert as an enum
-
-```D
-string typeString();
-```
-
-Returns the type of the alert as a string
-
-TLS Protocol Version
-----------------------------------------
-
-TLS has several different versions with slightly different behaviors.
-The `TLSProtocolVersion` class represents a specific version:
-
-```D
-enum VersionCode
-```
-
-`SSL_V3`, `TLS_V10`, `TLS_V11`, `TLS_V12`, `DTLS_V10`,
-`DTLS_V12`
-
-```D
-static TLSProtocolVersion latestTlsVersion();
-```
-
-Returns the latest version of TLS supported by this implementation
-(currently TLS v1.2)
-
-```D
-static TLSProtocolVersion latestDtlsVersion();
-```
-
-Returns the latest version of DTLS supported by this implementation
-(currently DTLS v1.2)
-
-```D
-this(Version_Code named_version);
-```
-
-Create a specific version
-
-```D
-ubyte majorVersion() const;
-```
-
-Returns major number of the protocol version
-
-```D
-ubyte minorVersion() const;
-```
-
-Returns minor number of the protocol version
-
-```D
-string toString() const;
-```
-
-Returns string description of the version, for instance "SSL v3",
-"TLS v1.1", or "DTLS v1.0".
-
-```D
-static TLSProtocolVersion latestTlsVersion();
-```
-
-Returns the latest version of the TLS protocol known to the library
-(currently TLS v1.2)
-
-```D
-static TLSProtocolVersion latestDtlsVersion()
-```
-
-Returns the latest version of the DTLS protocol known to the
-library (currently DTLS v1.2)
+Win32 DMD used to AV in TLS 1.3 record encrypt when `Unique!AEADMode`
+was called through alias-this into the template `start()`. The library
+now takes the class ref first; still Unique-wrap the channel itself.

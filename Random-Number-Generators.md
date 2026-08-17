@@ -1,16 +1,22 @@
 The random number generators provided in Botan are meant for creating
 keys, IVs, padding, nonces, and anything else that requires 'random'
-data. It is important to remember that the output of these classes
-will vary, even if they are supplied with the same seed (ie, two
-`Randpool` objects with similar initial states will not produce the
-same output, because the value of high resolution timers is added to
-the state at various points).
+data.
 
-To create a random number generator, instantiate a `AutoSeededRNG`
-object. This object will handle choosing the right algorithms from the
-set of enabled ones and doing seeding using OS specific
-routines. The main service a RandomNumberGenerator provides is, of
-course, random numbers:
+For almost every application, instantiate `AutoSeededRNG` and
+Unique-wrap it. It pulls OS entropy (`CryptGenRandom` / `getrandom` /
+`/dev/urandom`), optional RDRAND/RDSEED on x86_64, and feeds
+HMAC_DRBG or ChaCha_RNG.
+
+```d
+Unique!AutoSeededRNG rng = new AutoSeededRNG;
+```
+
+Also compiled (`full` / `standard` as listed in `dub.json`):
+`System_RNG`, `Processor_RNG` (RDRAND when the CPU has it),
+`HMAC_DRBG`, `ChaCha_RNG`, `Stateful_RNG`. The `Randpool` /
+X9.31 notes below are historic; do not pick those for new code.
+
+The main service a `RandomNumberGenerator` provides is random bytes:
 
 ```D
 ubyte random();

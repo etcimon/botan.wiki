@@ -1,5 +1,33 @@
-Public key cryptography (also called assymmetric cryptography) is a collection
+Public key cryptography (also called asymmetric cryptography) is a collection
 of techniques allowing for encryption, signatures, and key agreement.
+
+This D port keeps the 1.12 `PublicKey` / `PrivateKey` / `PKSigner` /
+`PKVerifier` / `PKEncryptor` surface and adds the 3.13-line algorithms
+behind `version` flags (`full` has them all).
+
+| Family | Types (compiled when the matching `version` is on) |
+|---|---|
+| Classic | RSA, DSA, ECDSA, ECDH, DH, ElGamal, DLIES, ECIES, ECGDSA, ECKCDSA, RW, NR, GOST 34.10, SM2 |
+| Edwards / Montgomery | Ed25519, Ed448 (64-bit `word` only), X25519 (`Curve25519PrivateKey`), X448 (64-bit `word` only) |
+| Post-quantum | ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA / SPHINCS+, FrodoKEM, Classic McEliece, XMSS, HSS/LMS, Hybrid KEM |
+
+`loadKey` / `subjectPublicKey` return a raw class pointer. Own it:
+
+```d
+Unique!PublicKey pk = x509_key.loadKey("pub.pem");
+Unique!PrivateKey sk = pkcs8.loadKey("priv.pem", *rng, passphrase);
+```
+
+Ed25519 and ML-KEM:
+
+```d
+Unique!Ed25519PrivateKey ed = new Ed25519PrivateKey(*rng);          // 32-byte seed
+Unique!MLKEMPrivateKey kem = new MLKEMPrivateKey(MLKEMMode.Kem768, *rng);
+```
+
+Ed448 / X448 are compiled only when `BOTAN_MP_WORD_BITS == 64` (not
+Win32 / 32-bit). PKCS #8 / X.509 load of those types still works on
+64-bit.
 
 Key Objects
 -----------
@@ -172,15 +200,10 @@ PrivateKey loadKey(in string filename, RandomNumberGenerator rng, in UserInterfa
 PrivateKey loadKey(in string filename, RandomNumberGenerator rng, in string passphrase = "");
 ```
 
-These functions will return an object allocated key object based on the data
-from whatever source it is using (assuming, of course, the source is in fact
-storing a representation of a private key, and the decryption was
-sucessful). The encoding used (PEM or BER) need not be specified; the format
-will be detected automatically. The key is allocated with `new`, and should
-be released with `delete` when you are done with it. The first takes a
-generic `DataSource` that you have to create - the other is a simple wrapper
-functions that take either a filename or a memory buffer and create the
-appropriate `DataSource`.
+These functions return a newly allocated key (PEM or BER is detected).
+There is no `delete` in D — wrap the result in `Unique!PrivateKey`.
+The first overload takes a generic `DataSource`; the filename / buffer
+overloads build one for you.
 
 The versions taking a `string` attempt to decrypt using the password
 given (if the key is encrypted; if it is not, the passphase value will be
@@ -388,9 +411,9 @@ this(in PublicKey key, string eme);
 With *key* being the key you want to encrypt messages to. The padding
 method to use is specified in *eme*.
 
-The recommended values for *eme* is "EME1(SHA-1)" or "EME1(SHA-256)". If
-you need compatability with protocols using the PKCS #1 v1.5 standard,
-you can also use "EME-PKCS1-v1_5".
+Preferred padding is `"EME1(SHA-256)"` (OAEP). PKCS #1 v1.5 is
+`"EME-PKCS1-v1_5"` when you must interoperate. `"EME-RAW"` is compiled
+but is not a padding scheme.
 
 class `DLIESEncryptor`:
 
@@ -434,10 +457,10 @@ input directly; if the message is too big, the signing operation will
 fail. Raw is not useful except in very specialized applications. Examples
 are "EMSA1(SHA-1)" and "EMSA4(SHA-256)".
 
-For RSA, use EMSA4 (also called PSS) unless you need compatibility with
-software that uses the older PKCS #1 v1.5 standard, in which case use
-EMSA3 (also called "EMSA-PKCS1-v1_5"). For DSA, ECDSA, GOST 34.10-2001,
-and Nyberg-Rueppel, you should use EMSA1.
+For RSA, use EMSA4 / `"PSSR(SHA-256)"` unless you need PKCS #1 v1.5
+(`"EMSA-PKCS1-v1_5"` / EMSA3). For DSA, ECDSA, GOST 34.10-2001, and
+Nyberg-Rueppel, use EMSA1. Ed25519 hashes internally (PureEdDSA);
+pass the scheme the factory documents for that key.
 
 The *format* defaults to `IEEE_1363` which is the only available
 format for RSA. For DSA and ECDSA, you can also use

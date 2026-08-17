@@ -62,8 +62,9 @@ designs, such as scrypt, explicitly attempt to provide this. The
 bcrypt approach requires over 4 KiB of RAM (for the Blowfish key
 schedule) and may also make some hardware attacks more expensive.
 
-Botan provides two techniques for password hashing, bcrypt and
-passhash9.
+Botan provides bcrypt and passhash9 (`full`), plus Argon2id / scrypt
+through the PBKDF interface (see [[PBKDF Algorithms]]). Prefer Argon2id
+for new password stores. bcrypt remains the compact `$2a$…` string.
 
 Bcrypt Password Hashing
 ----------------------------------------

@@ -12,11 +12,12 @@ function).
 The purpose of the iteration count is to make the algorithm take
 longer to compute the final key (reducing the speed of brute-force
 attacks of various kinds). Most standards recommend an iteration count
-of at least 10000. Currently defined PBKDF algorithms are
-"PBKDF1(digest)", "PBKDF2(digest)", and "OpenPGP-S2K(digest)"; you can
-retrieve any of these using the `getPbkdf`, found in
-`botan.libstate.lookup`. As of this writing, "PBKDF2(SHA-256)" with 10000
-iterations and a 16 byte salt is recommend for new applications.
+of at least 10000. Compiled algorithms include `"PBKDF1(digest)"`,
+`"PBKDF2(digest)"`, `"OpenPGP-S2K(digest)"`, plus **Argon2** and
+**scrypt** (`full` and `standard`). Retrieve them with `getPbkdf` from
+`botan.libstate.lookup`. Prefer Argon2id or scrypt for new password
+storage; `"PBKDF2(SHA-256)"` with ≥100 000 iterations remains the
+interop default.
 
 ```D
 OctetString deriveKey(size_t output_len, in string passphrase, 
@@ -36,13 +37,13 @@ If you call this function again with the same parameters, you will
 get the same key.
 
 ```D
-   PBKDF pbkdf = getBbkdf("PBKDF2(SHA-256)");
-   AutoSeededRNG rng;
+   Unique!PBKDF pbkdf = getPbkdf("PBKDF2(SHA-256)");
+   Unique!AutoSeededRNG rng = new AutoSeededRNG;
 
-   SecureVector!ubyte salt = rng.random_vec(16);
-   OctetString aes256_key = pbkdf.derive_key(32, "password",
-                                             salt.ptr, salt.length,
-                                             10000);
+   SecureVector!ubyte salt = rng.randomVec(16);
+   OctetString aes256_key = pbkdf.deriveKey(32, "password",
+                                            salt.ptr, salt.length,
+                                            100000);
 ```
 
 OpenPGP S2K
