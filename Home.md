@@ -1,10 +1,9 @@
 # Botan (D)
 
 [etcimon/botan](https://github.com/etcimon/botan) is a **D** crypto and TLS
-library. The DUB package and git tag are **3.13.0**. The tree is a
-translation of [C++ Botan](https://botan.randombit.net/) synced toward the
-**3.13 line**. `BOTAN_VERSION_*` in `constants.d` stays the C++ **1.12.3**
-lineage identifiers and is not rewritten to 3.
+library. The DUB package, git tag, and `BOTAN_VERSION_*` are **3.13.0**.
+The tree is a translation of [C++ Botan](https://botan.randombit.net/)
+synced toward the **3.13 line**.
 
 Memory comes from [memutils](https://github.com/etcimon/memutils)
 (`Vector`, `SecureVector`, `Unique`) instead of the C++ STL. Wrap every
